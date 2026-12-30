@@ -11,6 +11,7 @@
   "screen.animalgarden.slider.seedDropChance": "Seed drop chance: %s%% (default %s%%)",
   "screen.animalgarden.slider.cowEatChance": "Cow eat chance: %s%% (default %s%%)",
   "screen.animalgarden.slider.cowRefuseChance": "Cow not eating chance: %s%% (default %s%%)",
+  "screen.animalgarden.toggle.goatTweaksEnabled": "Goat tweaks (lower jump, ram goats only)",
   "block.animalgarden.buttercup": "Buttercup",
   "block.animalgarden.meadow_clover": "Meadow Clover",
   "block.animalgarden.pinkbell": "Pinkbell",

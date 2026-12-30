@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "com.animalgarden.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"GoatBrainMixin",
+		"LongJumpTaskMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
