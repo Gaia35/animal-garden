@@ -1,0 +1,28 @@
+{
+	"schemaVersion": 1,
+	"id": "animalgarden",
+	"version": "${version}",
+	"name": "Animal Garden",
+	"description": "Animals shape the land around them: cows eat tall grass, chickens peck grass, and nearby animals make flowers grow. Needs the mod on the server too.",
+	"authors": [
+		"Gaia35"
+	],
+	"contact": {},
+	"license": "CC0-1.0",
+	"icon": "assets/animalgarden/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.animalgarden.AnimalGarden"
+		],
+		"client": [
+			"com.animalgarden.AnimalGardenClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.16.10",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
