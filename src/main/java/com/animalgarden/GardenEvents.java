@@ -34,8 +34,10 @@ public final class GardenEvents {
 	public static final int CHECK_INTERVAL = 100;
 	/** Animals further than this from every player are ignored. */
 	public static final double PLAYER_RANGE = 24.0;
+	/** Maximum horizontal distance of a new flower from the animal. */
+	public static final int FLOWER_RADIUS = 20;
 	/** Distance at which two animals of different species count as "near". */
-	public static final double MIX_RANGE = 8.0;
+	public static final double MIX_RANGE = 20.0;
 
 	private static final List<Item> SEEDS = List.of(
 			Items.WHEAT_SEEDS,
@@ -130,8 +132,11 @@ public final class GardenEvents {
 		Random random = animal.getRandom();
 
 		for (int attempt = 0; attempt < 6; attempt++) {
-			int dx = random.nextInt(7) - 3;
-			int dz = random.nextInt(7) - 3;
+			// Uniform point in the disc of FLOWER_RADIUS blocks around the animal.
+			double radius = FLOWER_RADIUS * Math.sqrt(random.nextDouble());
+			double angle = random.nextDouble() * Math.PI * 2.0;
+			int dx = (int) Math.round(radius * Math.cos(angle));
+			int dz = (int) Math.round(radius * Math.sin(angle));
 			int dy = random.nextInt(3) - 1;
 			BlockPos pos = animal.getBlockPos().add(dx, dy, dz);
 

@@ -16,10 +16,11 @@ animals within 24 blocks of a player are checked.
 Covered animals: cow, pig, chicken, horse, goat.
 
 1. **Flowers on grass.** An animal that stands on grass has a chance to make a
-   vanilla flower appear on a nearby grass block (up to 3 blocks away). The
-   flower is from the animal's own family.
+   vanilla flower appear on a nearby grass block (up to 20 blocks away). The
+   spot is picked uniformly at random in that 20 block radius. The flower is
+   from the animal's own family.
 2. **Mixed flowers.** If an animal of a different covered species is within
-   8 blocks, a flower that appears has the mixed flower chance to be the mixed
+   20 blocks, a flower that appears has the mixed flower chance to be the mixed
    flower of the two species instead. More species nearby gives more pairs to
    pick from, so more mixed kinds can appear.
 3. **No tall grass is made by animals.** Animals never place tall grass or
@@ -50,7 +51,7 @@ Covered animals: cow, pig, chicken, horse, goat.
 
 ## Mixing rules (mixed vanilla flowers)
 
-When a flower grows for species A and species B is within 8 blocks, the mixed
+When a flower grows for species A and species B is within 20 blocks, the mixed
 flower chance decides between A's own flower and the mixed flower of A + B.
 
 | Pair | Mixed flower |
@@ -82,6 +83,18 @@ Notes:
   Closed Eyeblossom can open at night.
 - Torchflower is not used, because that block needs farmland. Wither Rose is
   skipped as requested.
+
+## Changes in 1.0.3
+
+- A new flower can appear up to 20 blocks from the animal instead of 3.
+  The spot is picked uniformly at random in that 20 block radius. The other
+  rules are the same: grass below, air above, room above for tall flowers,
+  up to 6 attempts per roll.
+- The mixed flower check uses 20 blocks instead of 8. When two animals of
+  different species are within 20 blocks, their radii overlap and the mixed
+  flower chance applies.
+- Sliders, the goat option, the config keys and the defaults are the same as
+  in 1.0.2.
 
 ## Changes in 1.0.2
 
@@ -158,8 +171,8 @@ commands there:
 gradle build
 ```
 
-The jar is `build/libs/animalgarden-1.0.2.jar`. The GitHub workflow also builds
-the jar and, for a tag like `v1.0.2`, makes a release with the jar and a
+The jar is `build/libs/animalgarden-1.0.3.jar`. The GitHub workflow also builds
+the jar and, for a tag like `v1.0.3`, makes a release with the jar and a
 `.jar.txt` copy of it.
 
 ## Test list
@@ -171,8 +184,10 @@ the jar and, for a tag like `v1.0.2`, makes a release with the jar and a
    tall grass stays.
 3. Stand with cows on grass for a few minutes. Dandelions and Oxeye Daisies
    should appear. No tall grass or short grass should be placed.
-4. Put cows and pigs within 8 blocks of each other on grass. Over time Peonies
-   should appear next to the cow-only flowers.
+4. Put cows and pigs within 20 blocks of each other on grass. Over time
+   Peonies should appear next to the cow-only flowers. Move one animal more
+   than 20 blocks away, and only the cow-only (or pig-only) flowers should
+   appear again.
 5. Put chickens on grass for several minutes. Every now and then one grass
    block turns to dirt with particles. Raise `chickenPeckChance` to 100% to see
    it faster.

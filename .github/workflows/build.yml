@@ -60,6 +60,11 @@ jobs:
           body: |
             Animal Garden ${{ github.ref_name }} for Minecraft 1.21.11 (Fabric).
 
+            ## Changes in 1.0.3
+            - A new flower can appear up to 20 blocks from the animal instead of 3. The spot is picked uniformly at random in that 20 block radius.
+            - The mixed flower check uses 20 blocks instead of 8. When two animals of different species are within 20 blocks, their radii overlap and the mixed flower chance applies.
+            - All other rules, sliders, config keys and defaults are the same as 1.0.2.
+
             ## Changes in 1.0.2
             - All invented flowers are removed: no new flower blocks, no new textures, no new items.
             - Animals now grow real vanilla Minecraft flowers. Each species has a family of two vanilla flowers, and each pair of species has its own mixed vanilla flower.
@@ -72,8 +77,8 @@ jobs:
             - With `goatTweaksEnabled` (default `true`), a goat only rams other goats. The player and armor stands keep the vanilla rule.
 
             ## Files
-            - `animalgarden-1.0.2.jar` - the mod jar. Put it in your `mods` folder on the client or the server.
-            - `animalgarden-1.0.2.jar.txt` - the exact same file with a `.txt` name. **Rename it to `animalgarden-1.0.2.jar` before use.**
+            - `animalgarden-1.0.3.jar` - the mod jar. Put it in your `mods` folder on the client or the server.
+            - `animalgarden-1.0.3.jar.txt` - the exact same file with a `.txt` name. **Rename it to `animalgarden-1.0.3.jar` before use.**
 
             Needs Minecraft 1.21.11, Fabric Loader 0.17.3+, Fabric API 0.141.3+1.21.11, Java 21.
 
