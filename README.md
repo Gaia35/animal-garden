@@ -72,6 +72,19 @@ model, a loot table (it drops itself), a name, and it is in the `NATURAL`
 creative tab and in the vanilla `flowers` and `small_flowers` block tags.
 Flowers can also be used in suspicious stew like other small flowers.
 
+## Changes in 1.0.1
+
+- **Slider snap.** As you drag a slider past its default value, the handle
+  catches and holds on the default for a moment (like the FOV slider catches on
+  Normal), then moves on if you keep dragging. The yellow tick, the
+  `(default X%)` label and the Reset buttons are unchanged.
+- **Goat jump.** A goat's long jump goes one third as high as vanilla.
+  Horizontal speed is not changed.
+- **Goat ram.** A goat only rams other goats. It never rams another kind of
+  animal. Players and armor stands keep the vanilla rule. Off switch:
+  `goatTweaksEnabled` (default `true`); set it to `false` to get vanilla goats
+  back. With `true`, both goat changes are active.
+
 ## Sliders and defaults
 
 All numbers are percent (0 to 100) and are saved in `config/animalgarden.json`.
@@ -84,6 +97,7 @@ All numbers are percent (0 to 100) and are saved in `config/animalgarden.json`.
 | `seedDropChance` | Chance per roll that an animal drops a seed | 2% |
 | `cowEatChance` | Chance per roll that a cow looks for tall grass and starts eating | 50% |
 | `cowRefuseChance` | Chance that a cow decides not to eat when it already found tall grass | 25% |
+| `goatTweaksEnabled` | On/off: goats jump one third as high and only ram goats | true |
 
 ### Open the slider screen
 
@@ -100,6 +114,12 @@ Every row has:
 - a **Reset** button that puts that slider back to its default;
 - **Reset all to defaults** and **Done** at the bottom.
 
+The slider handle snaps to the default value when dragged past it: it holds on
+the default for a moment, then moves on if you keep dragging.
+
+Under the sliders there is one on/off button for `goatTweaksEnabled` with its
+own Reset button.
+
 In singleplayer the screen changes the world's config straight away. On a
 dedicated server the screen only changes your own copy, so use the server
 commands there:
@@ -107,7 +127,7 @@ commands there:
 ```
 /gardenconfig                 show all values (op level 2)
 /gardenconfig get <key>       show one value
-/gardenconfig set <key> <0-100>
+/gardenconfig set <key> <value>   (0-100 for a slider, true/false for a toggle)
 /gardenconfig reset <key>     put one value back to default
 /gardenconfig reset all       put all values back to default
 ```
@@ -118,8 +138,8 @@ commands there:
 gradle build
 ```
 
-The jar is `build/libs/animalgarden-1.0.0.jar`. The GitHub workflow also builds
-the jar and, for a tag like `v1.0.0`, makes a release with the jar and a
+The jar is `build/libs/animalgarden-1.0.1.jar`. The GitHub workflow also builds
+the jar and, for a tag like `v1.0.1`, makes a release with the jar and a
 `.jar.txt` copy of it.
 
 The blockstate, block model, item model and loot table of every flower are
@@ -149,3 +169,18 @@ lang file and `FlowerCatalog.java`.
    Check `config/animalgarden.json` changed and stayed after a restart.
 8. On a dedicated server try `/gardenconfig set flowerSpreadChance 10`,
    `/gardenconfig get`, `/gardenconfig reset all`.
+
+### Test list for 1.0.1
+
+1. Open the slider screen with `/animalgarden`. Drag the Flower spread slider
+   past 4%: the handle should catch and hold on the yellow tick for a moment,
+   then move on as you keep dragging. Check the label still shows
+   `(default 4%)` and Reset still puts it back to 4%.
+2. Watch a goat make a long jump. It should jump about one third as high as
+   before.
+3. Put a goat near a cow, pig or sheep. The goat should not ram it. Put two
+   goats together: they still ram each other. A player can still be rammed as
+   in vanilla.
+4. Set `goatTweaksEnabled` to `false` (toggle in the screen or
+   `/gardenconfig set goatTweaksEnabled false`). Goats should behave like
+   vanilla again. Set it back to `true` (default).
