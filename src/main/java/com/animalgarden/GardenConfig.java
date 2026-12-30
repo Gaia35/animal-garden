@@ -16,9 +16,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * All chances of Animal Garden, in percent (0 to 100). Saved in
- * config/animalgarden.json. Every value has a default so the screen and the
- * commands can put one slider (or all of them) back to the default.
+ * All settings of Animal Garden. The sliders are chances in percent (0 to
+ * 100); the toggles are on/off options. Saved in config/animalgarden.json.
+ * Every value has a default so the screen and the commands can put one slider
+ * (or all of them) back to the default.
  */
 public final class GardenConfig {
 	public static final int MIN = 0;
@@ -27,6 +28,12 @@ public final class GardenConfig {
 	public record Slider(String key, int defaultValue) {
 		public String labelKey() {
 			return "screen.animalgarden.slider." + key;
+		}
+	}
+
+	public record Toggle(String key, boolean defaultValue) {
+		public String labelKey() {
+			return "screen.animalgarden.toggle." + key;
 		}
 	}
 
@@ -40,10 +47,16 @@ public final class GardenConfig {
 			new Slider("cowRefuseChance", 25)
 	);
 
+	/** The on/off options, shown under the sliders. */
+	public static final List<Toggle> TOGGLES = List.of(
+			new Toggle("goatTweaksEnabled", true)
+	);
+
 	private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("animalgarden.json");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
 	private static final Map<String, Integer> VALUES = new LinkedHashMap<>();
+	private static final Map<String, Boolean> TOGGLE_VALUES = new LinkedHashMap<>();
 	private static boolean loaded = false;
 
 	private GardenConfig() {
@@ -53,6 +66,10 @@ public final class GardenConfig {
 		VALUES.clear();
 		for (Slider slider : SLIDERS) {
 			VALUES.put(slider.key(), slider.defaultValue());
+		}
+		TOGGLE_VALUES.clear();
+		for (Toggle toggle : TOGGLES) {
+			TOGGLE_VALUES.put(toggle.key(), toggle.defaultValue());
 		}
 
 		loaded = true;
@@ -73,10 +90,22 @@ public final class GardenConfig {
 					}
 				}
 			}
+			for (Toggle toggle : TOGGLES) {
+				if (root.has(toggle.key()) && root.get(toggle.key()).isJsonPrimitive()) {
+					try {
+						TOGGLE_VALUES.put(toggle.key(), root.get(toggle.key()).getAsBoolean());
+					} catch (Exception ignored) {
+						// Keep the default for this toggle.
+					}
+				}
+			}
 		} catch (Exception e) {
 			// Broken file: keep all defaults.
 			for (Slider slider : SLIDERS) {
 				VALUES.put(slider.key(), slider.defaultValue());
+			}
+			for (Toggle toggle : TOGGLES) {
+				TOGGLE_VALUES.put(toggle.key(), toggle.defaultValue());
 			}
 		}
 	}
@@ -93,7 +122,10 @@ public final class GardenConfig {
 			for (Slider slider : SLIDERS) {
 				root.addProperty(slider.key(), get(slider.key()));
 			}
-			root.addProperty("_comment", "Chances in percent (0-100). Checked every 5 seconds for each animal near a player. Command: /gardenconfig set <key> <value>");
+			for (Toggle toggle : TOGGLES) {
+				root.addProperty(toggle.key(), getBoolean(toggle.key()));
+			}
+			root.addProperty("_comment", "Chances in percent (0-100), checked every 5 seconds for each animal near a player. Command: /gardenconfig set <key> <value>");
 			Files.createDirectories(PATH.getParent());
 			Files.writeString(PATH, GSON.toJson(root), StandardCharsets.UTF_8);
 		} catch (IOException e) {
@@ -118,21 +150,50 @@ public final class GardenConfig {
 		}
 	}
 
+	public static boolean getBoolean(String key) {
+		ensureLoaded();
+		synchronized (GardenConfig.class) {
+			Boolean value = TOGGLE_VALUES.get(key);
+			return value != null && value;
+		}
+	}
+
+	public static void setBoolean(String key, boolean value) {
+		ensureLoaded();
+		synchronized (GardenConfig.class) {
+			if (TOGGLE_VALUES.containsKey(key)) {
+				TOGGLE_VALUES.put(key, value);
+			}
+		}
+	}
+
 	public static boolean isDefault(String key) {
 		Slider slider = find(key);
-		return slider != null && get(key) == slider.defaultValue();
+		if (slider != null) {
+			return get(key) == slider.defaultValue();
+		}
+		Toggle toggle = findToggle(key);
+		return toggle != null && getBoolean(key) == toggle.defaultValue();
 	}
 
 	public static void reset(String key) {
 		Slider slider = find(key);
 		if (slider != null) {
 			set(key, slider.defaultValue());
+			return;
+		}
+		Toggle toggle = findToggle(key);
+		if (toggle != null) {
+			setBoolean(key, toggle.defaultValue());
 		}
 	}
 
 	public static void resetAll() {
 		for (Slider slider : SLIDERS) {
 			set(slider.key(), slider.defaultValue());
+		}
+		for (Toggle toggle : TOGGLES) {
+			setBoolean(toggle.key(), toggle.defaultValue());
 		}
 	}
 
@@ -145,10 +206,22 @@ public final class GardenConfig {
 		return null;
 	}
 
+	public static Toggle findToggle(String key) {
+		for (Toggle toggle : TOGGLES) {
+			if (toggle.key().equals(key)) {
+				return toggle;
+			}
+		}
+		return null;
+	}
+
 	public static List<String> keys() {
 		List<String> keys = new ArrayList<>();
 		for (Slider slider : SLIDERS) {
 			keys.add(slider.key());
+		}
+		for (Toggle toggle : TOGGLES) {
+			keys.add(toggle.key());
 		}
 		return keys;
 	}

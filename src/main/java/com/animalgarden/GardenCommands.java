@@ -1,6 +1,5 @@
 package com.animalgarden;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -15,7 +14,7 @@ import net.minecraft.text.Text;
 /**
  * Server commands for the dedicated server (and singleplayer):
  * /gardenconfig get [key]
- * /gardenconfig set <key> <0-100>
+ * /gardenconfig set <key> <value>   (0-100 for a slider, true/false for a toggle)
  * /gardenconfig reset [key|all]
  */
 public final class GardenCommands {
@@ -38,7 +37,7 @@ public final class GardenCommands {
 					.then(CommandManager.literal("set")
 							.then(CommandManager.argument("key", StringArgumentType.word())
 									.suggests(KEY_SUGGESTIONS)
-									.then(CommandManager.argument("value", IntegerArgumentType.integer(GardenConfig.MIN, GardenConfig.MAX))
+									.then(CommandManager.argument("value", StringArgumentType.word())
 											.executes(GardenCommands::setOne))))
 					.then(CommandManager.literal("reset")
 							.executes(GardenCommands::resetAll)
@@ -50,60 +49,93 @@ public final class GardenCommands {
 		});
 	}
 
+	private static boolean known(String key) {
+		return GardenConfig.find(key) != null || GardenConfig.findToggle(key) != null;
+	}
+
+	private static Text unknown(String key) {
+		return Text.literal("Unknown setting '" + key + "'. Valid keys: " + String.join(", ", GardenConfig.keys()));
+	}
+
 	private static int listAll(CommandContext<ServerCommandSource> context) {
 		GardenConfig.ensureLoaded();
 		ServerCommandSource source = context.getSource();
-		source.sendFeedback(() -> Text.literal("Animal Garden settings (percent, 0-100):"), false);
+		source.sendFeedback(() -> Text.literal("Animal Garden settings (sliders in percent 0-100, toggles on/off):"), false);
 		for (GardenConfig.Slider slider : GardenConfig.SLIDERS) {
 			source.sendFeedback(() -> Text.literal("  " + line(slider)), false);
+		}
+		for (GardenConfig.Toggle toggle : GardenConfig.TOGGLES) {
+			source.sendFeedback(() -> Text.literal("  " + line(toggle)), false);
 		}
 		return 1;
 	}
 
 	private static int getOne(CommandContext<ServerCommandSource> context) {
 		String key = StringArgumentType.getString(context, "key");
-		GardenConfig.Slider slider = GardenConfig.find(key);
 		ServerCommandSource source = context.getSource();
 
-		if (slider == null) {
-			source.sendError(Text.literal("Unknown setting '" + key + "'. Valid keys: " + String.join(", ", GardenConfig.keys())));
+		if (!known(key)) {
+			source.sendError(unknown(key));
 			return 0;
 		}
 
-		source.sendFeedback(() -> Text.literal(line(slider)), false);
+		source.sendFeedback(() -> Text.literal(lineOf(key)), false);
 		return 1;
 	}
 
 	private static int setOne(CommandContext<ServerCommandSource> context) {
 		String key = StringArgumentType.getString(context, "key");
-		int value = IntegerArgumentType.getInteger(context, "value");
-		GardenConfig.Slider slider = GardenConfig.find(key);
+		String raw = StringArgumentType.getString(context, "value");
 		ServerCommandSource source = context.getSource();
 
-		if (slider == null) {
-			source.sendError(Text.literal("Unknown setting '" + key + "'. Valid keys: " + String.join(", ", GardenConfig.keys())));
+		if (!known(key)) {
+			source.sendError(unknown(key));
 			return 0;
 		}
 
-		GardenConfig.set(key, value);
+		GardenConfig.Slider slider = GardenConfig.find(key);
+		if (slider != null) {
+			int value;
+			try {
+				value = Integer.parseInt(raw);
+			} catch (NumberFormatException e) {
+				source.sendError(Text.literal(key + " needs a whole number from 0 to 100."));
+				return 0;
+			}
+			if (value < GardenConfig.MIN || value > GardenConfig.MAX) {
+				source.sendError(Text.literal(key + " needs a whole number from 0 to 100."));
+				return 0;
+			}
+			GardenConfig.set(key, value);
+			GardenConfig.save();
+			source.sendFeedback(() -> Text.literal(key + " is now " + GardenConfig.get(key) + "% (default " + slider.defaultValue() + "%). Saved."), true);
+			return 1;
+		}
+
+		GardenConfig.Toggle toggle = GardenConfig.findToggle(key);
+		if (!raw.equalsIgnoreCase("true") && !raw.equalsIgnoreCase("false")) {
+			context.getSource().sendError(Text.literal(key + " needs true or false."));
+			return 0;
+		}
+		boolean value = Boolean.parseBoolean(raw.toLowerCase());
+		GardenConfig.setBoolean(key, value);
 		GardenConfig.save();
-		source.sendFeedback(() -> Text.literal(key + " is now " + GardenConfig.get(key) + "% (default " + slider.defaultValue() + "%). Saved."), true);
+		source.sendFeedback(() -> Text.literal(key + " is now " + GardenConfig.getBoolean(key) + " (default " + toggle.defaultValue() + "). Saved."), true);
 		return 1;
 	}
 
 	private static int resetOne(CommandContext<ServerCommandSource> context) {
 		String key = StringArgumentType.getString(context, "key");
-		GardenConfig.Slider slider = GardenConfig.find(key);
 		ServerCommandSource source = context.getSource();
 
-		if (slider == null) {
-			source.sendError(Text.literal("Unknown setting '" + key + "'. Valid keys: " + String.join(", ", GardenConfig.keys())));
+		if (!known(key)) {
+			source.sendError(unknown(key));
 			return 0;
 		}
 
 		GardenConfig.reset(key);
 		GardenConfig.save();
-		source.sendFeedback(() -> Text.literal(key + " is back to its default of " + slider.defaultValue() + "%. Saved."), true);
+		source.sendFeedback(() -> Text.literal(key + " is back to its default (" + defaultValueText(key) + "). Saved."), true);
 		return 1;
 	}
 
@@ -114,8 +146,26 @@ public final class GardenCommands {
 		return 1;
 	}
 
+	private static String defaultValueText(String key) {
+		GardenConfig.Slider slider = GardenConfig.find(key);
+		if (slider != null) {
+			return slider.defaultValue() + "%";
+		}
+		GardenConfig.Toggle toggle = GardenConfig.findToggle(key);
+		return toggle != null ? String.valueOf(toggle.defaultValue()) : "?";
+	}
+
 	private static String line(GardenConfig.Slider slider) {
 		int value = GardenConfig.get(slider.key());
 		return slider.key() + " = " + value + "% (default " + slider.defaultValue() + "%)";
+	}
+
+	private static String line(GardenConfig.Toggle toggle) {
+		return toggle.key() + " = " + GardenConfig.getBoolean(toggle.key()) + " (default " + toggle.defaultValue() + ")";
+	}
+
+	private static String lineOf(String key) {
+		GardenConfig.Slider slider = GardenConfig.find(key);
+		return slider != null ? line(slider) : line(GardenConfig.findToggle(key));
 	}
 }
