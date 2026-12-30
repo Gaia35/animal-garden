@@ -1,10 +1,11 @@
 package com.animalgarden;
 
-import com.animalgarden.FlowerCatalog.Flower;
 import com.animalgarden.FlowerCatalog.Species;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.TallPlantBlock;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.passive.CowEntity;
@@ -139,19 +140,29 @@ public final class GardenEvents {
 			}
 
 			// Start with a flower of this animal's own family.
-			Flower flower = FlowerCatalog.randomFromFamily(species, random);
+			Block flower = FlowerCatalog.randomFromFamily(species, random);
 
 			// Another species nearby raises the chance of a new mixed flower type.
 			List<Species> others = nearbyOtherSpecies(world, animal, species);
 			if (!others.isEmpty() && roll(random, GardenConfig.get("mixedFlowerChance"))) {
 				Species other = others.get(random.nextInt(others.size()));
-				Flower mixed = FlowerCatalog.mixedFlower(species, other);
+				Block mixed = FlowerCatalog.mixedFlower(species, other);
 				if (mixed != null) {
 					flower = mixed;
 				}
 			}
 
-			world.setBlockState(pos, flower.block.getDefaultState(), Block.NOTIFY_ALL);
+			// A tall flower needs the block above too. If there is no room, try
+			// another spot.
+			if (flower instanceof TallPlantBlock) {
+				if (!world.getBlockState(pos.up()).isAir()) {
+					continue;
+				}
+				TallPlantBlock.placeAt(world, flower.getDefaultState().with(TallPlantBlock.HALF, DoubleBlockHalf.LOWER), pos, Block.NOTIFY_ALL);
+				return;
+			}
+
+			world.setBlockState(pos, flower.getDefaultState(), Block.NOTIFY_ALL);
 			return;
 		}
 	}
@@ -166,11 +177,12 @@ public final class GardenEvents {
 			return other != null && other != own;
 		});
 
-		Set<Species> seen = new LinkedHashSet<>();
+		// Random order, so the nearest animals are not always picked first.
+		Set<Species> species = new LinkedHashSet<>();
 		List<Species> list = new ArrayList<>();
 		for (AnimalEntity entity : near) {
 			Species other = FlowerCatalog.speciesOf(entity);
-			if (other != null && seen.add(other)) {
+			if (other != null && species.add(other)) {
 				list.add(other);
 			}
 		}

@@ -2,12 +2,11 @@
 
 A Fabric mod for Minecraft 1.21.11. Animals shape the land around them:
 cows eat tall grass, chickens peck grass, animals drop seeds, and animals that
-stand on grass make flowers grow. Different species near each other can grow
-new mixed flowers.
+stand on grass make vanilla Minecraft flowers grow. Different species near
+each other can grow a different vanilla flower (a mixed flower).
 
 Needs Fabric Loader 0.17.3+, Fabric API 0.141.3+1.21.11 and Java 21.
-Put the mod on the server and on the client (the flowers are new blocks, so
-the client needs the mod to see them).
+Put the mod on the server and on the client.
 
 ## What animals do
 
@@ -17,8 +16,8 @@ animals within 24 blocks of a player are checked.
 Covered animals: cow, pig, chicken, horse, goat.
 
 1. **Flowers on grass.** An animal that stands on grass has a chance to make a
-   flower appear on a nearby grass block (up to 3 blocks away). The flower is
-   from the animal's own family.
+   vanilla flower appear on a nearby grass block (up to 3 blocks away). The
+   flower is from the animal's own family.
 2. **Mixed flowers.** If an animal of a different covered species is within
    8 blocks, a flower that appears has the mixed flower chance to be the mixed
    flower of the two species instead. More species nearby gives more pairs to
@@ -39,38 +38,59 @@ Covered animals: cow, pig, chicken, horse, goat.
 7. **Gamerule.** Cow eating and chicken pecking respect `doMobGriefing`. With
    `doMobGriefing false` they do nothing. Flowers and seeds still happen.
 
-## Flower families (normal flowers)
+## Flower families (vanilla flowers)
 
 | Animal | Flowers |
 | --- | --- |
-| Cow | Buttercup, Meadow Clover |
-| Pig | Pinkbell, Sweet Daisy |
-| Chicken | Chickweed, Goldspire |
-| Horse | Blue Flax, Wild Oat |
-| Goat | Snowdrop, Mountain Thistle |
+| Cow | Dandelion, Oxeye Daisy |
+| Pig | Pink Petals, Pink Tulip |
+| Chicken | Azure Bluet, Orange Tulip |
+| Horse | Blue Orchid, Cornflower |
+| Goat | Lily of the Valley, Allium |
 
-## Mixing rules (mixed flowers)
+## Mixing rules (mixed vanilla flowers)
 
 When a flower grows for species A and species B is within 8 blocks, the mixed
 flower chance decides between A's own flower and the mixed flower of A + B.
 
 | Pair | Mixed flower |
 | --- | --- |
-| Cow + Pig | Moo Rose |
-| Cow + Chicken | Yolk Lily |
-| Cow + Horse | Meadowbell |
-| Cow + Goat | Alpine Poppy |
-| Pig + Chicken | Pecker Peony |
-| Pig + Horse | Dusty Dahlia |
-| Pig + Goat | Bramble Rose |
-| Chicken + Horse | Sunny Aster |
-| Chicken + Goat | Peak Crocus |
-| Horse + Goat | Summit Iris |
+| Cow + Pig | Peony (tall, 2 blocks) |
+| Cow + Chicken | Poppy |
+| Cow + Horse | Rose Bush (tall, 2 blocks) |
+| Cow + Goat | Cactus Flower |
+| Pig + Chicken | Red Tulip |
+| Pig + Horse | Lilac (tall, 2 blocks) |
+| Pig + Goat | Open Eyeblossom |
+| Chicken + Horse | Sunflower (tall, 2 blocks) |
+| Chicken + Goat | White Tulip |
+| Horse + Goat | Closed Eyeblossom |
 
-Every flower is a real flower block. It has an item, a 16x16 texture, a block
-model, a loot table (it drops itself), a name, and it is in the `NATURAL`
-creative tab and in the vanilla `flowers` and `small_flowers` block tags.
-Flowers can also be used in suspicious stew like other small flowers.
+Every flower is a real vanilla block placed directly in the world. The mod adds
+no new blocks, items or textures. All 20 slots use a different vanilla flower,
+so no flower is repeated.
+
+Tall flowers (peony, rose bush, lilac, sunflower) need two free blocks: the
+lower half on grass and air above. If there is no room, the mod tries another
+spot. Vanilla handles breaking tall flowers (both halves drop as one item).
+
+Notes:
+- Pink Petals are placed as one petal cluster. You can bonemeal them in vanilla
+  to get more petals.
+- Eyeblossoms change between open and closed with the day and night cycle, as
+  in vanilla. So a placed Open Eyeblossom looks closed at day, and a placed
+  Closed Eyeblossom can open at night.
+- Torchflower is not used, because that block needs farmland. Wither Rose is
+  skipped as requested.
+
+## Changes in 1.0.2
+
+- The 20 invented flower blocks are gone: blocks, items, textures, models,
+  loot tables, creative tab entries and block tags are removed.
+- Families and mixed pairs now point at real vanilla flowers (see the tables
+  above). Four mixed flowers are tall vanilla flowers.
+- Sliders, snapping, the goat option, the config keys and the defaults are the
+  same as in 1.0.1.
 
 ## Changes in 1.0.1
 
@@ -138,15 +158,9 @@ commands there:
 gradle build
 ```
 
-The jar is `build/libs/animalgarden-1.0.1.jar`. The GitHub workflow also builds
-the jar and, for a tag like `v1.0.1`, makes a release with the jar and a
+The jar is `build/libs/animalgarden-1.0.2.jar`. The GitHub workflow also builds
+the jar and, for a tag like `v1.0.2`, makes a release with the jar and a
 `.jar.txt` copy of it.
-
-The blockstate, block model, item model and loot table of every flower are
-generated at build time from `tools/flowers.json`, so a flower swap only needs
-one line in that list, the 16x16 texture in
-`src/main/resources/assets/animalgarden/textures/block/`, and the name in the
-lang file and `FlowerCatalog.java`.
 
 ## Test list
 
@@ -155,10 +169,10 @@ lang file and `FlowerCatalog.java`.
    lower its head, chew, and the tall grass should disappear. Short grass
    should never be eaten. Raise `cowRefuseChance` to 100% and check that the
    tall grass stays.
-3. Stand with cows on grass for a few minutes. Buttercups and Meadow Clovers
+3. Stand with cows on grass for a few minutes. Dandelions and Oxeye Daisies
    should appear. No tall grass or short grass should be placed.
-4. Put cows and pigs within 8 blocks of each other on grass. Over time Moo
-   Roses should appear next to the cow-only flowers.
+4. Put cows and pigs within 8 blocks of each other on grass. Over time Peonies
+   should appear next to the cow-only flowers.
 5. Put chickens on grass for several minutes. Every now and then one grass
    block turns to dirt with particles. Raise `chickenPeckChance` to 100% to see
    it faster.
@@ -170,17 +184,16 @@ lang file and `FlowerCatalog.java`.
 8. On a dedicated server try `/gardenconfig set flowerSpreadChance 10`,
    `/gardenconfig get`, `/gardenconfig reset all`.
 
-### Test list for 1.0.1
+### Test list for 1.0.2
 
-1. Open the slider screen with `/animalgarden`. Drag the Flower spread slider
-   past 4%: the handle should catch and hold on the yellow tick for a moment,
-   then move on as you keep dragging. Check the label still shows
-   `(default 4%)` and Reset still puts it back to 4%.
-2. Watch a goat make a long jump. It should jump about one third as high as
-   before.
-3. Put a goat near a cow, pig or sheep. The goat should not ram it. Put two
-   goats together: they still ram each other. A player can still be rammed as
-   in vanilla.
-4. Set `goatTweaksEnabled` to `false` (toggle in the screen or
-   `/gardenconfig set goatTweaksEnabled false`). Goats should behave like
-   vanilla again. Set it back to `true` (default).
+1. Walk near cows on grass and wait. Only vanilla flowers should appear
+   (Dandelion, Oxeye Daisy). Check that the mod adds no new flower item in the
+   creative menu or the recipe book.
+2. Put two species near each other on grass (for example cow and pig). A mixed
+   vanilla flower should appear (for cow and pig: Peony, a tall flower).
+3. Check a tall mixed flower (Peony, Rose Bush, Lilac or Sunflower): it should
+   be two blocks tall, and breaking it should drop one flower and remove both
+   halves.
+4. Put a goat near a cow, pig or sheep: the goat should not ram it. Two goats
+   still ram each other. Set `goatTweaksEnabled` to `false`: goats act vanilla
+   again.
