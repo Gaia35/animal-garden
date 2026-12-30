@@ -1,0 +1,127 @@
+plugins {
+	id 'fabric-loom' version '1.13.1'
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	// Add repositories here if you need to depend on other mods.
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+// Blockstates, block models, item models and loot tables for every flower.
+// They are generated from tools/flowers.json so a flower swap only needs one
+// list edit plus the 16x16 texture (see tools/gen_assets.py).
+def generatedFlowerResources = layout.buildDirectory.dir("generated/animalgarden/resources")
+
+tasks.register("generateFlowerAssets") {
+	def catalogFile = file("tools/flowers.json")
+	def outputDir = generatedFlowerResources
+	inputs.file(catalogFile)
+	outputs.dir(outputDir)
+
+	doLast {
+		def flowers = new groovy.json.JsonSlurper().parse(catalogFile)
+		def root = outputDir.get().asFile
+		["assets/animalgarden/blockstates", "assets/animalgarden/models", "data/animalgarden/loot_table"].each {
+			new File(root, it).deleteDir()
+		}
+
+		flowers.each { flower ->
+			def id = flower.id
+
+			def blockstate = """{
+  "variants": {
+    "": {
+      "model": "animalgarden:block/${id}"
+    }
+  }
+}
+"""
+			def blockModel = """{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "animalgarden:block/${id}"
+  }
+}
+"""
+			def itemModel = """{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "animalgarden:block/${id}"
+  }
+}
+"""
+			def lootTable = """{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "animalgarden:${id}"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}
+"""
+			writeText(new File(root, "assets/animalgarden/blockstates/${id}.json"), blockstate)
+			writeText(new File(root, "assets/animalgarden/models/block/${id}.json"), blockModel)
+			writeText(new File(root, "assets/animalgarden/models/item/${id}.json"), itemModel)
+			writeText(new File(root, "data/animalgarden/loot_table/blocks/${id}.json"), lootTable)
+		}
+	}
+}
+
+processResources {
+	dependsOn tasks.named("generateFlowerAssets")
+	from(generatedFlowerResources)
+	inputs.property "version", project.version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	from("LICENSE") {
+		rename { "${it}_${project.base.archivesName.get()}" }
+	}
+}
+
+static void writeText(File file, String text) {
+	file.parentFile.mkdirs()
+	file.setText(text, "UTF-8")
+}
