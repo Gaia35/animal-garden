@@ -60,14 +60,20 @@ jobs:
           body: |
             Animal Garden ${{ github.ref_name }} for Minecraft 1.21.11 (Fabric).
 
+            ## Changes in 1.0.2
+            - All invented flowers are removed: no new flower blocks, no new textures, no new items.
+            - Animals now grow real vanilla Minecraft flowers. Each species has a family of two vanilla flowers, and each pair of species has its own mixed vanilla flower.
+            - Four mixed flowers are tall vanilla flowers (peony, rose bush, lilac, sunflower) and take two blocks. The spawn code needs a free block above; if there is no room, it tries another spot.
+            - Sliders, snapping, the goat option and all config keys are the same as 1.0.1.
+
             ## Changes in 1.0.1
-            - Sliders now snap to the default value when dragged past it, like the FOV slider snaps to Normal: the handle holds on the default for a moment, then moves on if you keep dragging. The yellow tick, the `(default X%)` label and the Reset buttons stay as they were.
+            - Sliders snap to the default value when dragged past it, like the FOV slider snaps to Normal.
             - Goats jump one third as high as vanilla (long jump only).
-            - With the new `goatTweaksEnabled` option (default `true`), a goat only rams other goats. It no longer rams other animals. Players and armor stands keep the vanilla rule. Set it to `false` to get vanilla goats back.
+            - With `goatTweaksEnabled` (default `true`), a goat only rams other goats. The player and armor stands keep the vanilla rule.
 
             ## Files
-            - `animalgarden-1.0.1.jar` - the mod jar. Put it in your `mods` folder on the client or the server.
-            - `animalgarden-1.0.1.jar.txt` - the exact same file with a `.txt` name. **Rename it to `animalgarden-1.0.1.jar` before use.**
+            - `animalgarden-1.0.2.jar` - the mod jar. Put it in your `mods` folder on the client or the server.
+            - `animalgarden-1.0.2.jar.txt` - the exact same file with a `.txt` name. **Rename it to `animalgarden-1.0.2.jar` before use.**
 
             Needs Minecraft 1.21.11, Fabric Loader 0.17.3+, Fabric API 0.141.3+1.21.11, Java 21.
 
