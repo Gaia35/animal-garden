@@ -14,7 +14,7 @@ import net.minecraft.text.Text;
 /**
  * Server commands for the dedicated server (and singleplayer):
  * /gardenconfig get [key]
- * /gardenconfig set <key> <value>   (0-100, up to two decimals like 0.03; true/false for a toggle)
+ * /gardenconfig set <key> <value>   (0-100 events per hour, up to two decimals like 0.03; true/false for a toggle)
  * /gardenconfig reset [key|all]
  */
 public final class GardenCommands {
@@ -60,7 +60,7 @@ public final class GardenCommands {
 	private static int listAll(CommandContext<ServerCommandSource> context) {
 		GardenConfig.ensureLoaded();
 		ServerCommandSource source = context.getSource();
-		source.sendFeedback(() -> Text.literal("Animal Garden settings (percent 0-100; higher = more often; checked every 30 seconds):"), false);
+		source.sendFeedback(() -> Text.literal("Animal Garden settings (events per hour 0-100; higher = more often; checked every 30 seconds):"), false);
 		for (GardenConfig.Slider slider : GardenConfig.SLIDERS) {
 			source.sendFeedback(() -> Text.literal("  " + line(slider)), false);
 		}
@@ -99,16 +99,16 @@ public final class GardenCommands {
 			try {
 				value = Double.parseDouble(raw);
 			} catch (NumberFormatException e) {
-				source.sendError(Text.literal(key + " needs a number from 0 to 100 with up to two decimals (like 0.03)."));
+				source.sendError(Text.literal(key + " needs a number from 0 to 100 per hour, with up to two decimals (like 0.03)."));
 				return 0;
 			}
 			if (!Double.isFinite(value) || value < GardenConfig.MIN || value > GardenConfig.MAX) {
-				source.sendError(Text.literal(key + " needs a number from 0 to 100 with up to two decimals (like 0.03)."));
+				source.sendError(Text.literal(key + " needs a number from 0 to 100 per hour, with up to two decimals (like 0.03)."));
 				return 0;
 			}
 			GardenConfig.set(key, value);
 			GardenConfig.save();
-			source.sendFeedback(() -> Text.literal(key + " is now " + GardenConfig.formatValue(GardenConfig.get(key)) + "% (default " + GardenConfig.formatValue(slider.defaultValue()) + "%). Saved."), true);
+			source.sendFeedback(() -> Text.literal(key + " is now " + GardenConfig.formatValue(GardenConfig.get(key)) + " per hour (default " + GardenConfig.formatValue(slider.defaultValue()) + " per hour). Saved."), true);
 			return 1;
 		}
 
@@ -149,7 +149,7 @@ public final class GardenCommands {
 	private static String defaultValueText(String key) {
 		GardenConfig.Slider slider = GardenConfig.find(key);
 		if (slider != null) {
-			return GardenConfig.formatValue(slider.defaultValue()) + "%";
+			return GardenConfig.formatValue(slider.defaultValue()) + " per hour";
 		}
 		GardenConfig.Toggle toggle = GardenConfig.findToggle(key);
 		return toggle != null ? String.valueOf(toggle.defaultValue()) : "?";
@@ -157,7 +157,7 @@ public final class GardenCommands {
 
 	private static String line(GardenConfig.Slider slider) {
 		return slider.key() + " = " + GardenConfig.formatValue(GardenConfig.get(slider.key()))
-				+ "% (default " + GardenConfig.formatValue(slider.defaultValue()) + "%)";
+				+ " per hour (default " + GardenConfig.formatValue(slider.defaultValue()) + " per hour)";
 	}
 
 	private static String line(GardenConfig.Toggle toggle) {
