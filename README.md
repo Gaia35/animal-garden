@@ -35,9 +35,9 @@ Covered animals: cow, pig, chicken, horse, goat.
    block turns to dirt with grass break particles, just like a sheep eating
    grass, but no sheep is there. No custom animation.
 6. **Seed drops.** Animals rarely drop one vanilla seed: wheat, beetroot,
-   melon, pumpkin, torchflower or pitcher seeds.
-7. **Gamerule.** Cow eating and chicken pecking respect `doMobGriefing`. With
-   `doMobGriefing false` they do nothing. Flowers and seeds still happen.
+   melon, pumpkin or pitcher seeds. Torchflower seeds are not dropped.
+7. **Gamerule.** Cow eating and chicken pecking do not depend on
+   `doMobGriefing`. They work with the gamerule on or off.
 
 ## Flower families (vanilla flowers)
 
@@ -59,7 +59,6 @@ flower chance decides between A's own flower and the mixed flower of A + B.
 | Cow + Pig | Peony (tall, 2 blocks) |
 | Cow + Chicken | Poppy |
 | Cow + Horse | Rose Bush (tall, 2 blocks) |
-| Cow + Goat | Cactus Flower |
 | Pig + Chicken | Red Tulip |
 | Pig + Horse | Lilac (tall, 2 blocks) |
 | Pig + Goat | Open Eyeblossom |
@@ -67,8 +66,10 @@ flower chance decides between A's own flower and the mixed flower of A + B.
 | Chicken + Goat | White Tulip |
 | Horse + Goat | Closed Eyeblossom |
 
+Cow + Goat has no mixed flower: only the cow's own flower can grow there.
+
 Every flower is a real vanilla block placed directly in the world. The mod adds
-no new blocks, items or textures. All 20 slots use a different vanilla flower,
+no new blocks, items or textures. All 19 slots use a different vanilla flower,
 so no flower is repeated.
 
 Tall flowers (peony, rose bush, lilac, sunflower) need two free blocks: the
@@ -81,8 +82,20 @@ Notes:
 - Eyeblossoms change between open and closed with the day and night cycle, as
   in vanilla. So a placed Open Eyeblossom looks closed at day, and a placed
   Closed Eyeblossom can open at night.
-- Torchflower is not used, because that block needs farmland. Wither Rose is
-  skipped as requested.
+- Torchflower is not used, because that block needs farmland. Cactus Flower
+  and Wither Rose are skipped as requested.
+
+## Changes in 1.0.4
+
+- Cactus Flower and Torchflower no longer spread from animals. Cow + Goat
+  has no mixed flower, so only the cow's own flower can grow there.
+  Torchflower seeds are no longer in the seed drop list.
+- Chicken pecking fixed: the mod now looks at the grass under the chicken, so
+  a grass block really turns to dirt.
+- Cow eating and chicken pecking no longer depend on the `doMobGriefing`
+  gamerule. They work with the gamerule on or off.
+- Flower spread chance default is now 1% instead of 4%. The other defaults
+  and all config keys are the same as in 1.0.3.
 
 ## Changes in 1.0.3
 
@@ -124,7 +137,7 @@ All numbers are percent (0 to 100) and are saved in `config/animalgarden.json`.
 
 | Key | What it controls | Default |
 | --- | --- | --- |
-| `flowerSpreadChance` | Chance per roll that an animal on grass makes a flower appear | 4% |
+| `flowerSpreadChance` | Chance per roll that an animal on grass makes a flower appear | 1% |
 | `mixedFlowerChance` | Chance that a flower is the mixed kind when another species is near | 35% |
 | `chickenPeckChance` | Chance per roll that a chicken pecks a grass block to dirt | 2% |
 | `seedDropChance` | Chance per roll that an animal drops a seed | 2% |
@@ -171,8 +184,8 @@ commands there:
 gradle build
 ```
 
-The jar is `build/libs/animalgarden-1.0.3.jar`. The GitHub workflow also builds
-the jar and, for a tag like `v1.0.3`, makes a release with the jar and a
+The jar is `build/libs/animalgarden-1.0.4.jar`. The GitHub workflow also builds
+the jar and, for a tag like `v1.0.4`, makes a release with the jar and a
 `.jar.txt` copy of it.
 
 ## Test list
@@ -181,7 +194,8 @@ the jar and, for a tag like `v1.0.3`, makes a release with the jar and a
 2. Sit near a cow next to tall grass for a minute or two. The cow should stop,
    lower its head, chew, and the tall grass should disappear. Short grass
    should never be eaten. Raise `cowRefuseChance` to 100% and check that the
-   tall grass stays.
+   tall grass stays. Also try with `/gamerule doMobGriefing false`: eating
+   still works.
 3. Stand with cows on grass for a few minutes. Dandelions and Oxeye Daisies
    should appear. No tall grass or short grass should be placed.
 4. Put cows and pigs within 20 blocks of each other on grass. Over time
@@ -194,7 +208,7 @@ the jar and, for a tag like `v1.0.3`, makes a release with the jar and a
 6. Wait near animals and watch the ground for dropped seeds.
 7. Open the slider screen with `/animalgarden` (or the Key Binds button). Move
    the Flower spread slider: the yellow tick stays at the default and the
-   value shows `(default 4%)`. Press **Reset**: the slider goes back to 4%.
+   value shows `(default 1%)`. Press **Reset**: the slider goes back to 1%.
    Check `config/animalgarden.json` changed and stayed after a restart.
 8. On a dedicated server try `/gardenconfig set flowerSpreadChance 10`,
    `/gardenconfig get`, `/gardenconfig reset all`.

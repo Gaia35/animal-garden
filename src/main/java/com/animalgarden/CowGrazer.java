@@ -8,7 +8,6 @@ import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.entity.passive.CowEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.rule.GameRules;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -104,7 +103,6 @@ public final class CowGrazer {
 			return;
 		}
 
-		boolean canGrief = world.getGameRules().getValue(GameRules.DO_MOB_GRIEFING);
 		Iterator<Map.Entry<UUID, Eating>> iterator = ACTIVE.entrySet().iterator();
 
 		while (iterator.hasNext()) {
@@ -115,7 +113,7 @@ public final class CowGrazer {
 				continue;
 			}
 
-			if (!cow.isAlive() || cow.isRemoved() || !canGrief || !isLowerTallGrass(world, eating.tallGrass)) {
+			if (!cow.isAlive() || cow.isRemoved() || !isLowerTallGrass(world, eating.tallGrass)) {
 				finish(cow, eating, false, world);
 				iterator.remove();
 				continue;

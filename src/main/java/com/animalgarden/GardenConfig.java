@@ -39,7 +39,7 @@ public final class GardenConfig {
 
 	/** The sliders, in the order the screen shows them. */
 	public static final List<Slider> SLIDERS = List.of(
-			new Slider("flowerSpreadChance", 4),
+			new Slider("flowerSpreadChance", 1),
 			new Slider("mixedFlowerChance", 35),
 			new Slider("chickenPeckChance", 2),
 			new Slider("seedDropChance", 2),

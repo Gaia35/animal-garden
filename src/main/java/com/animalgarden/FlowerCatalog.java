@@ -60,11 +60,11 @@ public final class FlowerCatalog {
 		// Goat family: white lily of the valley and purple allium.
 		family(Species.GOAT, Blocks.LILY_OF_THE_VALLEY, Blocks.ALLIUM);
 
-		// Mixed flowers: one for each pair of species.
+		// Mixed flowers: one for each pair of species except cow and goat,
+		// which has no mixed flower (cactus flower is not used).
 		mixed(Species.COW, Species.PIG, Blocks.PEONY);                 // tall, 2 blocks
 		mixed(Species.COW, Species.CHICKEN, Blocks.POPPY);
 		mixed(Species.COW, Species.HORSE, Blocks.ROSE_BUSH);           // tall, 2 blocks
-		mixed(Species.COW, Species.GOAT, Blocks.CACTUS_FLOWER);
 		mixed(Species.PIG, Species.CHICKEN, Blocks.RED_TULIP);
 		mixed(Species.PIG, Species.HORSE, Blocks.LILAC);               // tall, 2 blocks
 		mixed(Species.PIG, Species.GOAT, Blocks.OPEN_EYEBLOSSOM);

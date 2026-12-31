@@ -17,7 +17,6 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.random.Random;
-import net.minecraft.world.rule.GameRules;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -44,7 +43,6 @@ public final class GardenEvents {
 			Items.BEETROOT_SEEDS,
 			Items.MELON_SEEDS,
 			Items.PUMPKIN_SEEDS,
-			Items.TORCHFLOWER_SEEDS,
 			Items.PITCHER_POD
 	);
 
@@ -122,10 +120,6 @@ public final class GardenEvents {
 		return percent > 0 && random.nextInt(100) < percent;
 	}
 
-	private static boolean mobGriefing(ServerWorld world) {
-		return world.getGameRules().getValue(GameRules.DO_MOB_GRIEFING);
-	}
-
 	// ---------------------------------------------------------------- flowers
 
 	private static void spawnFlower(ServerWorld world, AnimalEntity animal, Species species) {
@@ -200,23 +194,21 @@ public final class GardenEvents {
 	// ------------------------------------------------------------------ peck
 
 	private static void chickenPeck(ServerWorld world, AnimalEntity chicken) {
-		if (!mobGriefing(world)) {
-			return;
-		}
-
 		Random random = chicken.getRandom();
 		BlockPos feet = chicken.getBlockPos();
 
 		for (int attempt = 0; attempt < 10; attempt++) {
 			int dx = random.nextInt(5) - 2;
 			int dz = random.nextInt(5) - 2;
-			BlockPos grassPos = feet.add(dx, 0, dz);
+			// The grass block is the ground under the chicken, not the block
+			// its feet are in.
+			BlockPos grassPos = feet.down().add(dx, 0, dz);
 
 			if (!world.getBlockState(grassPos).isOf(Blocks.GRASS_BLOCK)) {
 				continue;
 			}
 
-			BlockPos abovePos = grassPos.up();
+			BlockPos abovePos = feet.add(dx, 0, dz);
 			BlockState above = world.getBlockState(abovePos);
 
 			if (above.isAir()) {
