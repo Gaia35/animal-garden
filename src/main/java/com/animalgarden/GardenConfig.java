@@ -17,16 +17,16 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * All settings of Animal Garden. The sliders are chances in percent (0 to
- * 100); the slider steps by 0.1, the command can also set hundredths like
- * 0.03. The toggles are on/off options. Saved in config/animalgarden.json.
- * Every value has a default so the screen and the commands can put one slider
- * (or all of them) back to the default.
+ * All settings of Animal Garden. The sliders are frequencies in events per
+ * hour (0 to 100); the slider steps by 0.1, the command can also set
+ * hundredths like 0.03. The toggles are on/off options. Saved in
+ * config/animalgarden.json. Every value has a default so the screen and the
+ * commands can put one slider (or all of them) back to the default.
  */
 public final class GardenConfig {
 	public static final double MIN = 0.0;
 	public static final double MAX = 100.0;
-	/** One slider step is 0.1 percent; values are kept as whole hundredths (0 to 10000). */
+	/** One slider step is 0.1 events per hour; values are kept as whole hundredths (0 to 10000). */
 	private static final int MAX_HUNDREDTHS = 10000;
 
 	public record Slider(String key, double defaultValue) {
@@ -34,7 +34,7 @@ public final class GardenConfig {
 			return "screen.animalgarden.slider." + key;
 		}
 
-		/** Default value in hundredths of a percent. */
+		/** Default value in hundredths. */
 		public int defaultHundredths() {
 			return toHundredths(defaultValue);
 		}
@@ -46,15 +46,16 @@ public final class GardenConfig {
 		}
 	}
 
-	/** The sliders, in the order the screen shows them. Values are percent; the step is 0.1. */
+	/** The sliders, in the order the screen shows them. Values are events per hour; the step is 0.1. */
 	public static final List<Slider> SLIDERS = List.of(
 			new Slider("flowerSpreadChance", 6.0),
-			new Slider("mixedFlowerChance", 35.0),
+			new Slider("mixedFlowerChance", 3.0),
 			new Slider("chickenPeckChance", 12.0),
 			new Slider("seedDropChance", 3.0),
-			new Slider("cowEatChance", 50.0),
-			new Slider("cowRefuseChance", 25.0),
-			new Slider("mushroomFlushChance", 6.0)
+			new Slider("cowEatChance", 60.0),
+			new Slider("cowRefuseChance", 15.0),
+			new Slider("mushroomFlushChance", 1.0),
+			new Slider("forestMushroomChance", 0.1)
 	);
 
 	/** The on/off options, shown under the sliders. */
@@ -65,7 +66,7 @@ public final class GardenConfig {
 	private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("animalgarden.json");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-	/** Slider values in hundredths of a percent (1 means 0.01%, 10 means 0.1%). */
+	/** Slider values in hundredths (1 means 0.01 per hour, 10 means 0.1 per hour). */
 	private static final Map<String, Integer> VALUES = new LinkedHashMap<>();
 	private static final Map<String, Boolean> TOGGLE_VALUES = new LinkedHashMap<>();
 	private static boolean loaded = false;
@@ -136,7 +137,7 @@ public final class GardenConfig {
 			for (Toggle toggle : TOGGLES) {
 				root.addProperty(toggle.key(), getBoolean(toggle.key()));
 			}
-			root.addProperty("_comment", "Chances in percent (0-100), checked every 30 seconds. Slider step 0.1; the command also takes two decimals like 0.03. Higher percent = more often. Command: /gardenconfig set <key> <value>");
+			root.addProperty("_comment", "Frequencies in events per hour (0-100). Minutes between events = 60 / value. Checked every 30 seconds. Slider step 0.1; the command also takes two decimals like 0.03. Higher = more often. Command: /gardenconfig set <key> <value>");
 			Files.createDirectories(PATH.getParent());
 			Files.writeString(PATH, GSON.toJson(root), StandardCharsets.UTF_8);
 		} catch (IOException e) {
@@ -144,12 +145,12 @@ public final class GardenConfig {
 		}
 	}
 
-	/** Slider value in percent, with up to two decimals (for example 1.0 or 0.03). */
+	/** Slider value in events per hour, with up to two decimals (for example 1.0 or 0.03). */
 	public static double get(String key) {
 		return getHundredths(key) / 100.0;
 	}
 
-	/** Slider value in hundredths of a percent (10 means 0.1%, 100 means 1.0%). */
+	/** Slider value in hundredths (10 means 0.1 per hour, 100 means 1.0 per hour). */
 	public static int getHundredths(String key) {
 		ensureLoaded();
 		synchronized (GardenConfig.class) {
@@ -158,7 +159,7 @@ public final class GardenConfig {
 		}
 	}
 
-	/** Sets a slider in percent. The value is rounded to 0.01 and kept between 0 and 100. */
+	/** Sets a slider in events per hour. The value is rounded to 0.01 and kept between 0 and 100. */
 	public static void set(String key, double value) {
 		ensureLoaded();
 		synchronized (GardenConfig.class) {
@@ -244,24 +245,24 @@ public final class GardenConfig {
 		return keys;
 	}
 
-	private static int toHundredths(double percent) {
-		return (int) Math.round(percent * 100.0);
+	private static int toHundredths(double value) {
+		return (int) Math.round(value * 100.0);
 	}
 
 	private static int clampHundredths(int hundredths) {
 		return Math.max(0, Math.min(MAX_HUNDREDTHS, hundredths));
 	}
 
-	/** Formats a percent with one decimal, for example 0.4 or 35.0. */
-	public static String formatPercent(double percent) {
-		return String.format(Locale.ROOT, "%.1f", percent);
+	/** Formats a value with one decimal, for example 0.4 or 35.0. */
+	public static String formatPercent(double value) {
+		return String.format(Locale.ROOT, "%.1f", value);
 	}
 
-	/** Formats a percent with two decimals when needed, for example 0.03 or 1.0. */
-	public static String formatValue(double percent) {
-		if (Math.round(percent * 100.0) % 10 == 0) {
-			return formatPercent(percent);
+	/** Formats a value with two decimals when needed, for example 0.03 or 1.0. */
+	public static String formatValue(double value) {
+		if (Math.round(value * 100.0) % 10 == 0) {
+			return formatPercent(value);
 		}
-		return String.format(Locale.ROOT, "%.2f", percent);
+		return String.format(Locale.ROOT, "%.2f", value);
 	}
 }
