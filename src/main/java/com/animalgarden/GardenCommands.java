@@ -14,7 +14,7 @@ import net.minecraft.text.Text;
 /**
  * Server commands for the dedicated server (and singleplayer):
  * /gardenconfig get [key]
- * /gardenconfig set <key> <value>   (0-100 for a slider, true/false for a toggle)
+ * /gardenconfig set <key> <value>   (0-100, step 0.1 for a slider; true/false for a toggle)
  * /gardenconfig reset [key|all]
  */
 public final class GardenCommands {
@@ -95,20 +95,20 @@ public final class GardenCommands {
 
 		GardenConfig.Slider slider = GardenConfig.find(key);
 		if (slider != null) {
-			int value;
+			double value;
 			try {
-				value = Integer.parseInt(raw);
+				value = Double.parseDouble(raw);
 			} catch (NumberFormatException e) {
-				source.sendError(Text.literal(key + " needs a whole number from 0 to 100."));
+				source.sendError(Text.literal(key + " needs a number from 0 to 100 with up to one decimal (like 0.4)."));
 				return 0;
 			}
-			if (value < GardenConfig.MIN || value > GardenConfig.MAX) {
-				source.sendError(Text.literal(key + " needs a whole number from 0 to 100."));
+			if (!Double.isFinite(value) || value < GardenConfig.MIN || value > GardenConfig.MAX) {
+				source.sendError(Text.literal(key + " needs a number from 0 to 100 with up to one decimal (like 0.4)."));
 				return 0;
 			}
 			GardenConfig.set(key, value);
 			GardenConfig.save();
-			source.sendFeedback(() -> Text.literal(key + " is now " + GardenConfig.get(key) + "% (default " + slider.defaultValue() + "%). Saved."), true);
+			source.sendFeedback(() -> Text.literal(key + " is now " + GardenConfig.formatPercent(GardenConfig.get(key)) + "% (default " + GardenConfig.formatPercent(slider.defaultValue()) + "%). Saved."), true);
 			return 1;
 		}
 
@@ -149,15 +149,15 @@ public final class GardenCommands {
 	private static String defaultValueText(String key) {
 		GardenConfig.Slider slider = GardenConfig.find(key);
 		if (slider != null) {
-			return slider.defaultValue() + "%";
+			return GardenConfig.formatPercent(slider.defaultValue()) + "%";
 		}
 		GardenConfig.Toggle toggle = GardenConfig.findToggle(key);
 		return toggle != null ? String.valueOf(toggle.defaultValue()) : "?";
 	}
 
 	private static String line(GardenConfig.Slider slider) {
-		int value = GardenConfig.get(slider.key());
-		return slider.key() + " = " + value + "% (default " + slider.defaultValue() + "%)";
+		return slider.key() + " = " + GardenConfig.formatPercent(GardenConfig.get(slider.key()))
+				+ "% (default " + GardenConfig.formatPercent(slider.defaultValue()) + "%)";
 	}
 
 	private static String line(GardenConfig.Toggle toggle) {
