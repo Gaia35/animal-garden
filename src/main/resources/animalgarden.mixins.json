@@ -5,7 +5,13 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"GoatBrainMixin",
-		"LongJumpTaskMixin"
+		"LongJumpTaskMixin",
+		"CowEntityMixin"
+	],
+	"client": [
+		"CowEntityRendererMixin",
+		"CowEntityRenderStateMixin",
+		"QuadrupedEntityModelMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
