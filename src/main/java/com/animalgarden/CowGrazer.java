@@ -56,7 +56,7 @@ public final class CowGrazer {
 		return ACTIVE.containsKey(cow.getUuid());
 	}
 
-	/** Called every 30 seconds for a cow near a player, after its cowEatChance roll passed. */
+	/** Called every 30 seconds for a cow near a player, after its cow look roll passed and it did not refuse. */
 	public static void tryStart(CowEntity cow, ServerWorld world) {
 		if (isEating(cow) || cow.isBaby() || cow.hasVehicle()) {
 			return;
@@ -64,12 +64,6 @@ public final class CowGrazer {
 
 		BlockPos tallGrass = findTallGrass(cow, world);
 		if (tallGrass == null) {
-			return;
-		}
-
-		// Eating is a decision: the cow may decide not to eat and the grass stays.
-		double refuse = GardenConfig.get("cowRefuseChance");
-		if (refuse > 0.0 && cow.getRandom().nextDouble() * 100.0 < refuse) {
 			return;
 		}
 
