@@ -60,13 +60,24 @@ jobs:
           body: |
             Animal Garden ${{ github.ref_name }} for Minecraft 1.21.11 (Fabric).
 
+            ## Changes in 1.0.6
+            - **Roll time is now 30 seconds** instead of 5 seconds (600 ticks).
+            - **Percent is frequency.** Higher percent means flowers, seeds, pecks and cow eating happen more often.
+            - **How to set 0.03:** the slider steps by 0.1, so use the command: `/gardenconfig set flowerSpreadChance 0.03`. The command now takes up to two decimals and shows them (for example `0.03%`). The JSON file saves 0.03.
+            - **Defaults rechecked for the 30 second roll** so the real-time rate stays about the same as 1.0.5: flower spread 6.0%, seed drop 3.0%, chicken peck 12.0%, mixed flower 35.0%, cow eat 50.0%, cow not eating 25.0%, mushroom flush 6.0%.
+            - In plain time with the defaults: flower spread = about one flower per animal every 8 min 20 s; seed drop = one seed per animal every 16 min 40 s; chicken peck = one block per chicken every 4 min 10 s; cow eat = a cow looks for tall grass about every minute; mushroom flush = at high local difficulty about one flush every 8 min 20 s (at first in a new area about every 42 min).
+            - Examples in time: 0.3% = about one flower per animal every 2 h 47 min. 0.03% = about one flower per animal every 27 h 47 min.
+            - **Chickens:** a chicken now pecks the grass block it stands on first, like a sheep eating grass. If that block cannot be pecked, it picks another grass block in its 5x5 area. The block turns to dirt with grass break particles and a grass sound.
+            - **Cows:** a cow now walks to tall grass within 12 blocks, stops, lowers its head far down, chews with a clear head bob, then the tall grass is removed. The eating state is synced so the client shows the head-down animation.
+            - **Horse:** spreads Brown Mushroom and Red Mushroom as its own flowers, and mixes with the other species like the others.
+            - **Two-block tall flowers removed** from the lists and from all mixed pairs: Sunflower, Lilac, Rose Bush and Peony. Only one-block flowers stay.
+            - **New feature: mushroom flushes near water.** New slider `mushroomFlushChance` (default 6.0%). A player within 50 blocks of a river or ocean biome, with grass nearby, can see a flush of 2 to 64 red and brown mushrooms on grass blocks. Most flushes are 9 to 16, some small (2 to 8), a few big (17 to 64). The chance grows with the local difficulty of the area, up to the slider value (cap reached at local difficulty 6.0). Never in water.
+            - Everything from 1.0.5 that still applies is kept (0.1 slider steps, yellow default tick, snap to default, decimal saving, cow/chicken without a `doMobGriefing` check, no Cactus Flower or Torchflower).
+
             ## Changes in 1.0.5
-            - Every percent slider now moves in steps of 0.1 from 0 to 100, so values like 0.4% are possible. 0 still turns a chance off. Values show one decimal. The yellow default tick and the snap to the default are unchanged.
-            - Seed drop chance default is now 0.5% instead of 2%.
-            - Flower spread chance default stays 1%. At the slowest slow setting, 0.1%, one animal makes a flower about once in 83 minutes (1 h 23 min). Five animals near each other make it about once in 17 minutes.
-            - Cow eating fixed: the cow now checks every block within 3 blocks for tall grass instead of 24 random spots.
-            - Chicken pecking fixed: the chicken now checks every grass block in its 5x5 area instead of 10 random spots.
-            - Cactus Flower and Torchflower are still not used (same as 1.0.4).
+            - Every percent slider moves in steps of 0.1 from 0 to 100. Values show one decimal.
+            - Seed drop chance default was 0.5%. Flower spread chance default was 1.0%.
+            - Cow eating and chicken pecking used a full area scan.
 
             ## Changes in 1.0.4
             - Cactus Flower and Torchflower no longer spread from animals. Cow + Goat has no mixed flower, so only the cow's own flower can grow there. Torchflower seeds are no longer in the seed drop list.
@@ -91,8 +102,8 @@ jobs:
             - With `goatTweaksEnabled` (default `true`), a goat only rams other goats. The player and armor stands keep the vanilla rule.
 
             ## Files
-            - `animalgarden-1.0.5.jar` - the mod jar. Put it in your `mods` folder on the client or the server.
-            - `animalgarden-1.0.5.jar.txt` - the exact same file with a `.txt` name. **Rename it to `animalgarden-1.0.5.jar` before use.**
+            - `animalgarden-1.0.6.jar` - the mod jar. Put it in your `mods` folder on the client or the server.
+            - `animalgarden-1.0.6.jar.txt` - the exact same file with a `.txt` name. **Rename it to `animalgarden-1.0.6.jar` before use.**
 
             Needs Minecraft 1.21.11, Fabric Loader 0.17.3+, Fabric API 0.141.3+1.21.11, Java 21.
 
