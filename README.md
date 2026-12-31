@@ -85,6 +85,22 @@ Notes:
 - Torchflower is not used, because that block needs farmland. Cactus Flower
   and Wither Rose are skipped as requested.
 
+## Changes in 1.0.5
+
+- Every percent slider now moves in steps of 0.1 from 0 to 100, so values
+  like 0.4% are possible. 0 still turns a chance off. Values show one decimal
+  (for example "0.4%"). The yellow default tick and the snap to the default
+  are unchanged.
+- Seed drop chance default is now 0.5% instead of 2%.
+- Flower spread chance default stays 1%. At the slowest slow setting, 0.1%,
+  one animal makes a flower about once in 83 minutes (1 h 23 min). Five
+  animals near each other make it about once in 17 minutes.
+- Cow eating fixed: the cow now checks every block within 3 blocks for tall
+  grass. Before, it only tried 24 random spots and could miss the grass.
+- Chicken pecking fixed: the chicken now checks every grass block in its 5x5
+  area. Before, it only tried 10 random spots and could miss the block.
+- Cactus Flower and Torchflower are still not used (same as 1.0.4).
+
 ## Changes in 1.0.4
 
 - Cactus Flower and Torchflower no longer spread from animals. Cow + Goat
@@ -133,17 +149,24 @@ Notes:
 
 ## Sliders and defaults
 
-All numbers are percent (0 to 100) and are saved in `config/animalgarden.json`.
+All numbers are percent from 0 to 100, in steps of 0.1 (so 0.4% is possible),
+and are saved in `config/animalgarden.json`. 0 turns a chance off.
 
 | Key | What it controls | Default |
 | --- | --- | --- |
-| `flowerSpreadChance` | Chance per roll that an animal on grass makes a flower appear | 1% |
-| `mixedFlowerChance` | Chance that a flower is the mixed kind when another species is near | 35% |
-| `chickenPeckChance` | Chance per roll that a chicken pecks a grass block to dirt | 2% |
-| `seedDropChance` | Chance per roll that an animal drops a seed | 2% |
-| `cowEatChance` | Chance per roll that a cow looks for tall grass and starts eating | 50% |
-| `cowRefuseChance` | Chance that a cow decides not to eat when it already found tall grass | 25% |
+| `flowerSpreadChance` | Chance per roll that an animal on grass makes a flower appear | 1.0% |
+| `mixedFlowerChance` | Chance that a flower is the mixed kind when another species is near | 35.0% |
+| `chickenPeckChance` | Chance per roll that a chicken pecks a grass block to dirt | 2.0% |
+| `seedDropChance` | Chance per roll that an animal drops a seed | 0.5% |
+| `cowEatChance` | Chance per roll that a cow looks for tall grass and starts eating | 50.0% |
+| `cowRefuseChance` | Chance that a cow decides not to eat when it already found tall grass | 25.0% |
 | `goatTweaksEnabled` | On/off: goats jump one third as high and only ram goats | true |
+
+How slow is slow? Every animal rolls once per 5 seconds. At the lowest
+non-zero setting, 0.1%, a roll passes about once in 1000 rolls. That is about
+once in 83 minutes (1 h 23 min) for one animal, and about once in 17 minutes
+for five animals near each other. The lowest seed drop (0.1%) is the same:
+about once in 83 minutes per animal.
 
 ### Open the slider screen
 
@@ -173,7 +196,7 @@ commands there:
 ```
 /gardenconfig                 show all values (op level 2)
 /gardenconfig get <key>       show one value
-/gardenconfig set <key> <value>   (0-100 for a slider, true/false for a toggle)
+/gardenconfig set <key> <value>   (0-100, step 0.1 for a slider; true/false for a toggle)
 /gardenconfig reset <key>     put one value back to default
 /gardenconfig reset all       put all values back to default
 ```
@@ -184,8 +207,8 @@ commands there:
 gradle build
 ```
 
-The jar is `build/libs/animalgarden-1.0.4.jar`. The GitHub workflow also builds
-the jar and, for a tag like `v1.0.4`, makes a release with the jar and a
+The jar is `build/libs/animalgarden-1.0.5.jar`. The GitHub workflow also builds
+the jar and, for a tag like `v1.0.5`, makes a release with the jar and a
 `.jar.txt` copy of it.
 
 ## Test list
@@ -210,8 +233,9 @@ the jar and, for a tag like `v1.0.4`, makes a release with the jar and a
    the Flower spread slider: the yellow tick stays at the default and the
    value shows `(default 1%)`. Press **Reset**: the slider goes back to 1%.
    Check `config/animalgarden.json` changed and stayed after a restart.
-8. On a dedicated server try `/gardenconfig set flowerSpreadChance 10`,
-   `/gardenconfig get`, `/gardenconfig reset all`.
+8. On a dedicated server try `/gardenconfig set flowerSpreadChance 0.4`,
+   `/gardenconfig get flowerSpreadChance` (it should show 0.4%),
+   `/gardenconfig reset all`.
 
 ### Test list for 1.0.2
 
