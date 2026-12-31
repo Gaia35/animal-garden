@@ -9,8 +9,10 @@ import net.minecraft.entity.passive.CowEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -46,7 +48,7 @@ public final class CowGrazer {
 
 	/** Called every 5 seconds for a cow near a player, after its cowEatChance roll passed. */
 	public static void tryStart(CowEntity cow, ServerWorld world) {
-		if (isEating(cow) || cow.isBaby() || cow.hasVehicle() || !cow.isOnGround()) {
+		if (isEating(cow) || cow.isBaby() || cow.hasVehicle()) {
 			return;
 		}
 
@@ -56,8 +58,8 @@ public final class CowGrazer {
 		}
 
 		// Eating is a decision: the cow may decide not to eat and the grass stays.
-		int refuse = GardenConfig.get("cowRefuseChance");
-		if (cow.getRandom().nextInt(100) < refuse) {
+		double refuse = GardenConfig.get("cowRefuseChance");
+		if (refuse > 0.0 && cow.getRandom().nextDouble() * 100.0 < refuse) {
 			return;
 		}
 
@@ -72,21 +74,26 @@ public final class CowGrazer {
 
 	private static BlockPos findTallGrass(CowEntity cow, ServerWorld world) {
 		BlockPos origin = cow.getBlockPos();
-		for (int attempt = 0; attempt < 24; attempt++) {
-			int dx = cow.getRandom().nextInt(7) - 3;
-			int dz = cow.getRandom().nextInt(7) - 3;
-			int dy = cow.getRandom().nextInt(3) - 1;
-			if (dx == 0 && dz == 0) {
-				continue;
-			}
+		List<BlockPos> found = new ArrayList<>();
 
-			BlockPos pos = origin.add(dx, dy, dz);
-			if (isLowerTallGrass(world, pos)) {
-				return pos;
+		// Check every block within 3 blocks of the cow. Then pick one of the
+		// tall grass blocks at random. This way the cow always finds tall
+		// grass that is near, and never fails because of a bad random pick.
+		for (int dx = -3; dx <= 3; dx++) {
+			for (int dz = -3; dz <= 3; dz++) {
+				for (int dy = -1; dy <= 1; dy++) {
+					BlockPos pos = origin.add(dx, dy, dz);
+					if (isLowerTallGrass(world, pos)) {
+						found.add(pos);
+					}
+				}
 			}
 		}
 
-		return null;
+		if (found.isEmpty()) {
+			return null;
+		}
+		return found.get(cow.getRandom().nextInt(found.size()));
 	}
 
 	private static boolean isLowerTallGrass(ServerWorld world, BlockPos pos) {
