@@ -13,21 +13,29 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * All settings of Animal Garden. The sliders are chances in percent (0 to
- * 100); the toggles are on/off options. Saved in config/animalgarden.json.
- * Every value has a default so the screen and the commands can put one slider
- * (or all of them) back to the default.
+ * 100, in steps of 0.1); the toggles are on/off options. Saved in
+ * config/animalgarden.json. Every value has a default so the screen and the
+ * commands can put one slider (or all of them) back to the default.
  */
 public final class GardenConfig {
-	public static final int MIN = 0;
-	public static final int MAX = 100;
+	public static final double MIN = 0.0;
+	public static final double MAX = 100.0;
+	/** One slider step is 0.1 percent; values are kept as whole tenths (0 to 1000). */
+	private static final int MAX_TENTHS = 1000;
 
-	public record Slider(String key, int defaultValue) {
+	public record Slider(String key, double defaultValue) {
 		public String labelKey() {
 			return "screen.animalgarden.slider." + key;
+		}
+
+		/** Default value in tenths of a percent. */
+		public int defaultTenths() {
+			return toTenths(defaultValue);
 		}
 	}
 
@@ -37,14 +45,14 @@ public final class GardenConfig {
 		}
 	}
 
-	/** The sliders, in the order the screen shows them. */
+	/** The sliders, in the order the screen shows them. Values are percent; the step is 0.1. */
 	public static final List<Slider> SLIDERS = List.of(
-			new Slider("flowerSpreadChance", 1),
-			new Slider("mixedFlowerChance", 35),
-			new Slider("chickenPeckChance", 2),
-			new Slider("seedDropChance", 2),
-			new Slider("cowEatChance", 50),
-			new Slider("cowRefuseChance", 25)
+			new Slider("flowerSpreadChance", 1.0),
+			new Slider("mixedFlowerChance", 35.0),
+			new Slider("chickenPeckChance", 2.0),
+			new Slider("seedDropChance", 0.5),
+			new Slider("cowEatChance", 50.0),
+			new Slider("cowRefuseChance", 25.0)
 	);
 
 	/** The on/off options, shown under the sliders. */
@@ -55,6 +63,7 @@ public final class GardenConfig {
 	private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("animalgarden.json");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
+	/** Slider values in tenths of a percent (1 means 0.1%, 10 means 1.0%). */
 	private static final Map<String, Integer> VALUES = new LinkedHashMap<>();
 	private static final Map<String, Boolean> TOGGLE_VALUES = new LinkedHashMap<>();
 	private static boolean loaded = false;
@@ -65,7 +74,7 @@ public final class GardenConfig {
 	public static synchronized void load() {
 		VALUES.clear();
 		for (Slider slider : SLIDERS) {
-			VALUES.put(slider.key(), slider.defaultValue());
+			VALUES.put(slider.key(), slider.defaultTenths());
 		}
 		TOGGLE_VALUES.clear();
 		for (Toggle toggle : TOGGLES) {
@@ -83,8 +92,8 @@ public final class GardenConfig {
 			for (Slider slider : SLIDERS) {
 				if (root.has(slider.key()) && root.get(slider.key()).isJsonPrimitive()) {
 					try {
-						int value = root.get(slider.key()).getAsInt();
-						VALUES.put(slider.key(), clamp(value));
+						double value = root.get(slider.key()).getAsDouble();
+						VALUES.put(slider.key(), clampTenths(toTenths(value)));
 					} catch (Exception ignored) {
 						// Keep the default for this slider.
 					}
@@ -102,7 +111,7 @@ public final class GardenConfig {
 		} catch (Exception e) {
 			// Broken file: keep all defaults.
 			for (Slider slider : SLIDERS) {
-				VALUES.put(slider.key(), slider.defaultValue());
+				VALUES.put(slider.key(), slider.defaultTenths());
 			}
 			for (Toggle toggle : TOGGLES) {
 				TOGGLE_VALUES.put(toggle.key(), toggle.defaultValue());
@@ -125,7 +134,7 @@ public final class GardenConfig {
 			for (Toggle toggle : TOGGLES) {
 				root.addProperty(toggle.key(), getBoolean(toggle.key()));
 			}
-			root.addProperty("_comment", "Chances in percent (0-100), checked every 5 seconds for each animal near a player. Command: /gardenconfig set <key> <value>");
+			root.addProperty("_comment", "Chances in percent (0-100, step 0.1), checked every 5 seconds for each animal near a player. Command: /gardenconfig set <key> <value>");
 			Files.createDirectories(PATH.getParent());
 			Files.writeString(PATH, GSON.toJson(root), StandardCharsets.UTF_8);
 		} catch (IOException e) {
@@ -133,7 +142,13 @@ public final class GardenConfig {
 		}
 	}
 
-	public static int get(String key) {
+	/** Slider value in percent, with one decimal (for example 1.0 or 0.5). */
+	public static double get(String key) {
+		return getTenths(key) / 10.0;
+	}
+
+	/** Slider value in tenths of a percent (10 means 1.0%). */
+	public static int getTenths(String key) {
 		ensureLoaded();
 		synchronized (GardenConfig.class) {
 			Integer value = VALUES.get(key);
@@ -141,11 +156,12 @@ public final class GardenConfig {
 		}
 	}
 
-	public static void set(String key, int value) {
+	/** Sets a slider in percent. The value is rounded to 0.1 and kept between 0 and 100. */
+	public static void set(String key, double value) {
 		ensureLoaded();
 		synchronized (GardenConfig.class) {
 			if (VALUES.containsKey(key)) {
-				VALUES.put(key, clamp(value));
+				VALUES.put(key, clampTenths(toTenths(value)));
 			}
 		}
 	}
@@ -170,7 +186,7 @@ public final class GardenConfig {
 	public static boolean isDefault(String key) {
 		Slider slider = find(key);
 		if (slider != null) {
-			return get(key) == slider.defaultValue();
+			return getTenths(key) == slider.defaultTenths();
 		}
 		Toggle toggle = findToggle(key);
 		return toggle != null && getBoolean(key) == toggle.defaultValue();
@@ -226,7 +242,16 @@ public final class GardenConfig {
 		return keys;
 	}
 
-	private static int clamp(int value) {
-		return Math.max(MIN, Math.min(MAX, value));
+	private static int toTenths(double percent) {
+		return (int) Math.round(percent * 10.0);
+	}
+
+	private static int clampTenths(int tenths) {
+		return Math.max(0, Math.min(MAX_TENTHS, tenths));
+	}
+
+	/** Formats a percent with one decimal, for example 0.4 or 35.0. */
+	public static String formatPercent(double percent) {
+		return String.format(Locale.ROOT, "%.1f", percent);
 	}
 }
