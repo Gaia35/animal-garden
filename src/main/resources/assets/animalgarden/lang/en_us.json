@@ -1,7 +1,7 @@
 {
   "screen.animalgarden.title": "Animal Garden settings",
   "screen.animalgarden.open": "Animal Garden...",
-  "screen.animalgarden.hint": "Yellow tick = default value. Reset sets one slider back.",
+  "screen.animalgarden.hint": "Percent = how often (higher = more often). Every 30 seconds. Yellow tick = default.",
   "screen.animalgarden.reset": "Reset",
   "screen.animalgarden.reset_all": "Reset all to defaults",
   "screen.animalgarden.done": "Done",
@@ -11,5 +11,6 @@
   "screen.animalgarden.slider.seedDropChance": "Seed drop chance: %s%% (default %s%%)",
   "screen.animalgarden.slider.cowEatChance": "Cow eat chance: %s%% (default %s%%)",
   "screen.animalgarden.slider.cowRefuseChance": "Cow not eating chance: %s%% (default %s%%)",
+  "screen.animalgarden.slider.mushroomFlushChance": "Mushroom flush chance near water: %s%% (default %s%%)",
   "screen.animalgarden.toggle.goatTweaksEnabled": "Goat tweaks (lower jump, ram goats only)"
 }

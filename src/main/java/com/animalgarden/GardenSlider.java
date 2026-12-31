@@ -29,11 +29,11 @@ public class GardenSlider extends SliderWidget {
 	}
 
 	private static double currentFraction(GardenConfig.Slider slider) {
-		return GardenConfig.getTenths(slider.key()) / 1000.0;
+		return GardenConfig.getHundredths(slider.key()) / 10000.0;
 	}
 
 	private double defaultFraction() {
-		return this.slider.defaultTenths() / 1000.0;
+		return this.slider.defaultHundredths() / 10000.0;
 	}
 
 	/** Value of the handle in percent, rounded to the 0.1 step. */
