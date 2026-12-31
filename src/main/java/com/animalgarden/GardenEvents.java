@@ -116,8 +116,8 @@ public final class GardenEvents {
 		}
 	}
 
-	private static boolean roll(Random random, int percent) {
-		return percent > 0 && random.nextInt(100) < percent;
+	private static boolean roll(Random random, double percent) {
+		return percent > 0.0 && random.nextDouble() * 100.0 < percent;
 	}
 
 	// ---------------------------------------------------------------- flowers
@@ -197,33 +197,36 @@ public final class GardenEvents {
 		Random random = chicken.getRandom();
 		BlockPos feet = chicken.getBlockPos();
 
-		for (int attempt = 0; attempt < 10; attempt++) {
-			int dx = random.nextInt(5) - 2;
-			int dz = random.nextInt(5) - 2;
-			// The grass block is the ground under the chicken, not the block
-			// its feet are in.
-			BlockPos grassPos = feet.down().add(dx, 0, dz);
-
-			if (!world.getBlockState(grassPos).isOf(Blocks.GRASS_BLOCK)) {
-				continue;
-			}
-
-			BlockPos abovePos = feet.add(dx, 0, dz);
-			BlockState above = world.getBlockState(abovePos);
-
-			if (above.isAir()) {
-				world.setBlockState(grassPos, Blocks.DIRT.getDefaultState(), Block.NOTIFY_ALL);
-				world.syncWorldEvent(2001, grassPos, Block.getRawIdFromState(Blocks.GRASS_BLOCK.getDefaultState()));
-				return;
-			}
-
-			if (above.isOf(Blocks.SHORT_GRASS)) {
-				world.setBlockState(abovePos, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
-				world.setBlockState(grassPos, Blocks.DIRT.getDefaultState(), Block.NOTIFY_ALL);
-				world.syncWorldEvent(2001, grassPos, Block.getRawIdFromState(Blocks.GRASS_BLOCK.getDefaultState()));
-				return;
+		// Look at every block in the 5x5 area around the chicken. The grass
+		// block is the ground under the chicken (feet.down()), not the block
+		// its feet are in. Keep the spots that can be pecked: grass below and
+		// air or short grass above. Then pick one of them at random, so a peck
+		// always works when at least one spot is near.
+		List<BlockPos> spots = new ArrayList<>();
+		for (int dx = -2; dx <= 2; dx++) {
+			for (int dz = -2; dz <= 2; dz++) {
+				BlockPos grassPos = feet.down().add(dx, 0, dz);
+				if (!world.getBlockState(grassPos).isOf(Blocks.GRASS_BLOCK)) {
+					continue;
+				}
+				BlockState above = world.getBlockState(grassPos.up());
+				if (above.isAir() || above.isOf(Blocks.SHORT_GRASS)) {
+					spots.add(grassPos);
+				}
 			}
 		}
+
+		if (spots.isEmpty()) {
+			return;
+		}
+
+		BlockPos grassPos = spots.get(random.nextInt(spots.size()));
+		BlockPos abovePos = grassPos.up();
+		if (world.getBlockState(abovePos).isOf(Blocks.SHORT_GRASS)) {
+			world.setBlockState(abovePos, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+		}
+		world.setBlockState(grassPos, Blocks.DIRT.getDefaultState(), Block.NOTIFY_ALL);
+		world.syncWorldEvent(2001, grassPos, Block.getRawIdFromState(Blocks.GRASS_BLOCK.getDefaultState()));
 	}
 
 	// ------------------------------------------------------------------ seeds
