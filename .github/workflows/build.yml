@@ -60,6 +60,17 @@ jobs:
           body: |
             Animal Garden ${{ github.ref_name }} for Minecraft 1.21.11 (Fabric).
 
+            ## Changes in 1.0.7
+            - **All sliders are now frequencies in events per hour.** Higher value = the event happens more often. Minutes between events = 60 / value. One roll is still every 30 seconds. Slider step 0.1, the yellow default tick, snap and Reset are the same. The command still takes two decimals like 0.03.
+            - **New slider `forestMushroomChance`** (default 0.1 per hour) for the forest red mushroom flush. The river/ocean flush slider is `mushroomFlushChance` (default 1.0 per hour).
+            - **Mushroom flushes now spread over time.** The event decides the total amount once, then groups of 1 to 3 mushrooms come out every 3 to 7 seconds. Each group is 4 to 15 blocks from the last group and near the player, on grass only, never in water.
+            - **Local difficulty link removed** from the river/ocean flush. It is now just a rare event near water.
+            - **River/ocean flush kept:** 50 block check for river or ocean water, red and brown mushrooms, 2 to 64 per flush with most 9 to 16.
+            - **New: red mushroom flush in pine and birch forests.** In taiga, old growth pine taiga, old growth spruce taiga, snowy taiga, birch forest and old growth birch forest, a rare event puts out 1 to 12 red mushrooms near the player on grass, in groups of 1 to 3.
+            - **New defaults in time:** flower spread 6.0 per hour = one flower per animal every 10 min; mixed flower 3.0 per hour = 33% mixed when another species is near (3 / (6 + 3)); chicken peck 12.0 per hour = one block per chicken every 5 min; seed drop 3.0 per hour = one seed per animal every 20 min; cow looks for tall grass 60.0 per hour = every 1 min; cow refuses 15.0 per hour = 25% of lookups refused (eats about every 1 min 20 s); river/ocean flush 1.0 per hour = about one flush event per hour near water; forest red flush 0.1 per hour = about one flush event per 10 hours in those forests.
+            - Other values: 0.3 per hour = every 3 h 20 min; 0.03 per hour = every 83 h 20 min; 10 per hour = every 6 min; 0 = off.
+            - Everything from 1.0.6 that still applies is kept: cow walks to tall grass and lowers its head, chicken pecks the grass under itself, horse spreads mushrooms, only one-block flowers, 30 second roll, 0.1 slider steps.
+
             ## Changes in 1.0.6
             - **Roll time is now 30 seconds** instead of 5 seconds (600 ticks).
             - **Percent is frequency.** Higher percent means flowers, seeds, pecks and cow eating happen more often.
@@ -102,8 +113,8 @@ jobs:
             - With `goatTweaksEnabled` (default `true`), a goat only rams other goats. The player and armor stands keep the vanilla rule.
 
             ## Files
-            - `animalgarden-1.0.6.jar` - the mod jar. Put it in your `mods` folder on the client or the server.
-            - `animalgarden-1.0.6.jar.txt` - the exact same file with a `.txt` name. **Rename it to `animalgarden-1.0.6.jar` before use.**
+            - `animalgarden-1.0.7.jar` - the mod jar. Put it in your `mods` folder on the client or the server.
+            - `animalgarden-1.0.7.jar.txt` - the exact same file with a `.txt` name. **Rename it to `animalgarden-1.0.7.jar` before use.**
 
             Needs Minecraft 1.21.11, Fabric Loader 0.17.3+, Fabric API 0.141.3+1.21.11, Java 21.
 
