@@ -60,6 +60,14 @@ jobs:
           body: |
             Animal Garden ${{ github.ref_name }} for Minecraft 1.21.11 (Fabric).
 
+            ## Changes in 1.0.5
+            - Every percent slider now moves in steps of 0.1 from 0 to 100, so values like 0.4% are possible. 0 still turns a chance off. Values show one decimal. The yellow default tick and the snap to the default are unchanged.
+            - Seed drop chance default is now 0.5% instead of 2%.
+            - Flower spread chance default stays 1%. At the slowest slow setting, 0.1%, one animal makes a flower about once in 83 minutes (1 h 23 min). Five animals near each other make it about once in 17 minutes.
+            - Cow eating fixed: the cow now checks every block within 3 blocks for tall grass instead of 24 random spots.
+            - Chicken pecking fixed: the chicken now checks every grass block in its 5x5 area instead of 10 random spots.
+            - Cactus Flower and Torchflower are still not used (same as 1.0.4).
+
             ## Changes in 1.0.4
             - Cactus Flower and Torchflower no longer spread from animals. Cow + Goat has no mixed flower, so only the cow's own flower can grow there. Torchflower seeds are no longer in the seed drop list.
             - Chicken pecking fixed: the mod now looks at the grass under the chicken, so a grass block really turns to dirt.
@@ -83,8 +91,8 @@ jobs:
             - With `goatTweaksEnabled` (default `true`), a goat only rams other goats. The player and armor stands keep the vanilla rule.
 
             ## Files
-            - `animalgarden-1.0.4.jar` - the mod jar. Put it in your `mods` folder on the client or the server.
-            - `animalgarden-1.0.4.jar.txt` - the exact same file with a `.txt` name. **Rename it to `animalgarden-1.0.4.jar` before use.**
+            - `animalgarden-1.0.5.jar` - the mod jar. Put it in your `mods` folder on the client or the server.
+            - `animalgarden-1.0.5.jar.txt` - the exact same file with a `.txt` name. **Rename it to `animalgarden-1.0.5.jar` before use.**
 
             Needs Minecraft 1.21.11, Fabric Loader 0.17.3+, Fabric API 0.141.3+1.21.11, Java 21.
 
