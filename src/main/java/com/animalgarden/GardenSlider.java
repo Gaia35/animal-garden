@@ -29,18 +29,16 @@ public class GardenSlider extends SliderWidget {
 	}
 
 	private static double currentFraction(GardenConfig.Slider slider) {
-		int value = GardenConfig.get(slider.key());
-		return (value - GardenConfig.MIN) / (double) (GardenConfig.MAX - GardenConfig.MIN);
+		return GardenConfig.getTenths(slider.key()) / 1000.0;
 	}
 
 	private double defaultFraction() {
-		return (this.slider.defaultValue() - GardenConfig.MIN)
-				/ (double) (GardenConfig.MAX - GardenConfig.MIN);
+		return this.slider.defaultTenths() / 1000.0;
 	}
 
-	public int getPercent() {
-		int range = GardenConfig.MAX - GardenConfig.MIN;
-		return GardenConfig.MIN + (int) Math.round(this.value * range);
+	/** Value of the handle in percent, rounded to the 0.1 step. */
+	public double getPercent() {
+		return Math.round(this.value * 1000.0) / 10.0;
 	}
 
 	public GardenConfig.Slider getSlider() {
@@ -103,7 +101,9 @@ public class GardenSlider extends SliderWidget {
 
 	@Override
 	protected void updateMessage() {
-		this.setMessage(Text.translatable(this.slider.labelKey(), this.getPercent(), this.slider.defaultValue()));
+		this.setMessage(Text.translatable(this.slider.labelKey(),
+				GardenConfig.formatPercent(this.getPercent()),
+				GardenConfig.formatPercent(this.slider.defaultValue())));
 	}
 
 	@Override
