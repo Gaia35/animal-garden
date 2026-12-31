@@ -20,28 +20,47 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.biome.Biome;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
- * The animal behaviour. Every 30 seconds (600 ticks), each covered animal near
- * a player rolls its chances: grow a flower, drop seeds, peck (chicken) or
- * start walking to tall grass (cow). Every 30 seconds each player also rolls
- * the mushroom flush chance near a river or ocean.
+ * The animal behaviour and mushroom flushes. Every 30 seconds (600 ticks),
+ * each covered animal near a player rolls its events: grow a flower, drop
+ * seeds, peck (chicken) or start walking to tall grass (cow). Every 30 seconds
+ * each player rolls the river/ocean and forest mushroom flush events. The
+ * slider values are frequencies in events per hour; one roll is half a minute,
+ * so the chance of one roll is value / 120.
  */
 public final class GardenEvents {
 	/** Ticks between two rolls (30 seconds). */
 	public static final int CHECK_INTERVAL = 600;
+	/** Rolls per hour: one roll every 30 seconds is 120 rolls per hour. */
+	public static final double ROLLS_PER_HOUR = 120.0;
 	/** Animals further than this from every player are ignored. */
 	public static final double PLAYER_RANGE = 24.0;
 	/** Maximum horizontal distance of a new flower from the animal. */
 	public static final int FLOWER_RADIUS = 20;
 	/** Distance at which two animals of different species count as "near". */
 	public static final double MIX_RANGE = 20.0;
-	/** A mushroom flush happens only within this many blocks of a river or ocean. */
+	/** A river/ocean flush happens only within this many blocks of such a biome. */
 	public static final int WATER_RANGE = 50;
+
+	/** Biomes for the red mushroom flush (pine and birch forests). */
+	public static final Set<String> FOREST_BIOMES = Set.of(
+			"taiga",
+			"old_growth_pine_taiga",
+			"old_growth_spruce_taiga",
+			"snowy_taiga",
+			"birch_forest",
+			"old_growth_birch_forest"
+	);
 
 	private static final List<Item> SEEDS = List.of(
 			Items.WHEAT_SEEDS,
@@ -51,11 +70,34 @@ public final class GardenEvents {
 			Items.PITCHER_POD
 	);
 
+	/** A mushroom flush that is still spreading its mushrooms over time. */
+	private static final class Flush {
+		final ServerWorld world;
+		final ServerPlayerEntity player;
+		final BlockPos origin;
+		final boolean forest;
+		int remaining;
+		int cooldown = 40;
+		int failedClusters = 0;
+		BlockPos lastCluster;
+
+		Flush(ServerWorld world, ServerPlayerEntity player, BlockPos origin, int amount, boolean forest) {
+			this.world = world;
+			this.player = player;
+			this.origin = origin;
+			this.remaining = amount;
+			this.forest = forest;
+		}
+	}
+
+	private static final Map<UUID, Flush> FLUSHES = new HashMap<>();
+
 	private GardenEvents() {
 	}
 
 	public static void onWorldTick(ServerWorld world) {
 		CowGrazer.tick(world);
+		tickFlushes(world);
 
 		List<ServerPlayerEntity> players = world.getPlayers();
 		if (players.isEmpty()) {
@@ -70,7 +112,7 @@ public final class GardenEvents {
 			}
 
 			if ((time + player.getId()) % CHECK_INTERVAL == 0) {
-				tickMushrooms(world, player);
+				tickMushroomEvents(world, player);
 			}
 
 			Box box = new Box(player.getBlockPos()).expand(PLAYER_RANGE);
@@ -102,31 +144,45 @@ public final class GardenEvents {
 		BlockPos feet = animal.getBlockPos();
 		boolean onGrass = animal.isOnGround() && world.getBlockState(feet.down()).isOf(Blocks.GRASS_BLOCK);
 
+		double flowerFreq = GardenConfig.get("flowerSpreadChance");
+
 		// 1. Flowers near animals that stand on grass.
-		if (onGrass && roll(random, GardenConfig.get("flowerSpreadChance"))) {
+		if (onGrass && rollFrequency(random, flowerFreq)) {
 			spawnFlower(world, animal, species);
 		}
 
 		// 2. Chickens peck the grass block they stand on, or one nearby.
-		if (species == Species.CHICKEN && roll(random, GardenConfig.get("chickenPeckChance"))) {
+		if (species == Species.CHICKEN && rollFrequency(random, GardenConfig.get("chickenPeckChance"))) {
 			chickenPeck(world, animal);
 		}
 
 		// 3. Animals drop a seed.
-		if (roll(random, GardenConfig.get("seedDropChance"))) {
+		if (rollFrequency(random, GardenConfig.get("seedDropChance"))) {
 			dropSeed(world, animal);
 		}
 
 		// 4. Cows walk to tall grass and eat it (only tall grass, never short grass).
 		if (species == Species.COW && animal instanceof CowEntity cow) {
-			if (!CowGrazer.isEating(cow) && roll(random, GardenConfig.get("cowEatChance"))) {
-				CowGrazer.tryStart(cow, world);
+			double eatFreq = GardenConfig.get("cowEatChance");
+			if (!CowGrazer.isEating(cow) && rollFrequency(random, eatFreq)) {
+				// Refusals per hour compared with lookups per hour gives the
+				// refusal chance: 15 per hour with 60 lookups = 25%.
+				double refuseFreq = GardenConfig.get("cowRefuseChance");
+				double refuseChance = eatFreq > 0.0 ? Math.min(1.0, refuseFreq / eatFreq) : 0.0;
+				if (refuseChance <= 0.0 || random.nextDouble() >= refuseChance) {
+					CowGrazer.tryStart(cow, world);
+				}
 			}
 		}
 	}
 
-	private static boolean roll(Random random, double percent) {
-		return percent > 0.0 && random.nextDouble() * 100.0 < percent;
+	/** Rolls one event from a frequency in events per hour (one roll is 30 seconds). */
+	private static boolean rollFrequency(Random random, double eventsPerHour) {
+		if (eventsPerHour <= 0.0) {
+			return false;
+		}
+		double chance = Math.min(1.0, eventsPerHour / ROLLS_PER_HOUR);
+		return random.nextDouble() < chance;
 	}
 
 	// ---------------------------------------------------------------- flowers
@@ -152,11 +208,20 @@ public final class GardenEvents {
 
 			// Another species nearby raises the chance of a new mixed flower type.
 			List<Species> others = nearbyOtherSpecies(world, animal, species);
-			if (!others.isEmpty() && roll(random, GardenConfig.get("mixedFlowerChance"))) {
-				Species other = others.get(random.nextInt(others.size()));
-				Block mixed = FlowerCatalog.mixedFlower(species, other);
-				if (mixed != null) {
-					flower = mixed;
+			if (!others.isEmpty()) {
+				// Mixed flower frequency compared with the flower frequency gives
+				// the mixed chance: 3 per hour with 6 flowers per hour = 33%.
+				double flowerFreq = GardenConfig.get("flowerSpreadChance");
+				double mixedFreq = GardenConfig.get("mixedFlowerChance");
+				double mixedChance = mixedFreq + flowerFreq > 0.0
+						? Math.min(1.0, mixedFreq / (mixedFreq + flowerFreq))
+						: 0.0;
+				if (random.nextDouble() < mixedChance) {
+					Species other = others.get(random.nextInt(others.size()));
+					Block mixed = FlowerCatalog.mixedFlower(species, other);
+					if (mixed != null) {
+						flower = mixed;
+					}
 				}
 			}
 
@@ -261,46 +326,121 @@ public final class GardenEvents {
 
 	// --------------------------------------------------------------- mushrooms
 
-	private static void tickMushrooms(ServerWorld world, ServerPlayerEntity player) {
-		double percent = GardenConfig.get("mushroomFlushChance");
-		if (percent <= 0.0) {
+	private static void tickMushroomEvents(ServerWorld world, ServerPlayerEntity player) {
+		if (FLUSHES.containsKey(player.getUuid())) {
+			// One flush at a time. Wait until the old one is fully out.
 			return;
 		}
 
-		// Local difficulty rises the longer a player stays in one area and
-		// stops at about 6.75. Low difficulty = lower chance; at about 6.0
-		// the slider value is reached (that is the cap).
-		float localDifficulty = world.getLocalDifficulty(player.getBlockPos()).getLocalDifficulty();
-		double scale = 0.2 + 0.8 * Math.min(1.0, Math.max(0.0, localDifficulty / 6.0));
-		double chance = percent * scale;
-
-		if (!roll(player.getRandom(), chance)) {
+		// River or ocean flush: red and brown mushrooms, 2 to 64.
+		double waterFreq = GardenConfig.get("mushroomFlushChance");
+		if (rollFrequency(player.getRandom(), waterFreq) && isNearWater(world, player.getBlockPos())) {
+			startFlush(world, player, player.getBlockPos(), randomFlushSize(player.getRandom()), false);
 			return;
 		}
 
-		if (!isNearWater(world, player.getBlockPos())) {
+		// Forest flush: red mushrooms only, 1 to 12, in pine and birch forests.
+		double forestFreq = GardenConfig.get("forestMushroomChance");
+		if (rollFrequency(player.getRandom(), forestFreq) && isForestBiome(world.getBiome(player.getBlockPos()))) {
+			int amount = 1 + player.getRandom().nextInt(12);
+			startFlush(world, player, player.getBlockPos(), amount, true);
+		}
+	}
+
+	/** Flush size for a river/ocean flush: 2 to 64, most 9 to 16. */
+	private static int randomFlushSize(Random random) {
+		double pick = random.nextDouble();
+		if (pick < 0.15) {
+			return 2 + random.nextInt(7);          // 2 to 8
+		} else if (pick < 0.85) {
+			return 9 + random.nextInt(8);          // 9 to 16
+		} else {
+			return 17 + random.nextInt(48);        // 17 to 64
+		}
+	}
+
+	private static void startFlush(ServerWorld world, ServerPlayerEntity player, BlockPos origin, int amount, boolean forest) {
+		UUID id = player != null ? player.getUuid() : UUID.nameUUIDFromBytes(("agtest:" + origin).getBytes(StandardCharsets.UTF_8));
+		if (FLUSHES.containsKey(id)) {
 			return;
 		}
-
-		spawnMushroomFlush(world, player);
+		FLUSHES.put(id, new Flush(world, player, origin, amount, forest));
 	}
 
 	/** True if a river or ocean biome is within WATER_RANGE blocks of the pos. */
-	private static boolean isNearWater(ServerWorld world, BlockPos origin) {
+	public static boolean isNearWater(ServerWorld world, BlockPos origin) {
 		for (int dx = -WATER_RANGE; dx <= WATER_RANGE; dx += 5) {
 			for (int dz = -WATER_RANGE; dz <= WATER_RANGE; dz += 5) {
 				if (dx * dx + dz * dz > WATER_RANGE * WATER_RANGE) {
 					continue;
 				}
 				BlockPos pos = origin.add(dx, 0, dz);
-				RegistryEntry<Biome> biome = world.getBiome(pos);
-				String path = biome.getKey().map(key -> key.getValue().getPath()).orElse("");
-				if (path.contains("river") || path.contains("ocean")) {
+				if (isWaterOrOceanBiome(world.getBiome(pos))) {
 					return true;
 				}
 			}
 		}
 		return false;
+	}
+
+	private static boolean isWaterOrOceanBiome(RegistryEntry<Biome> biome) {
+		String path = biome.getKey().map(key -> key.getValue().getPath()).orElse("");
+		return path.contains("river") || path.contains("ocean");
+	}
+
+	/** True if the biome is one of the pine and birch forest biomes for red flushes. */
+	public static boolean isForestBiome(RegistryEntry<Biome> biome) {
+		String path = biome.getKey().map(key -> key.getValue().getPath()).orElse("");
+		return FOREST_BIOMES.contains(path);
+	}
+
+	/** Runs every tick: puts out the next small cluster of each active flush. */
+	private static void tickFlushes(ServerWorld world) {
+		if (FLUSHES.isEmpty()) {
+			return;
+		}
+
+		Iterator<Map.Entry<UUID, Flush>> iterator = FLUSHES.entrySet().iterator();
+		while (iterator.hasNext()) {
+			Flush flush = iterator.next().getValue();
+			if (flush.world != world) {
+				continue;
+			}
+			if (flush.player != null
+					&& (flush.player.isRemoved() || !flush.player.isAlive() || flush.player.getEntityWorld() != world)) {
+				iterator.remove();
+				continue;
+			}
+
+			if (flush.remaining <= 0) {
+				iterator.remove();
+				continue;
+			}
+
+			if (flush.cooldown > 0) {
+				flush.cooldown--;
+				continue;
+			}
+
+			BlockPos base = flush.player != null ? flush.player.getBlockPos() : flush.origin;
+			Random random = flush.player != null ? flush.player.getRandom() : world.getRandom();
+			int groupSize = Math.min(flush.remaining, 1 + random.nextInt(3));
+			int placed = spawnCluster(world, random, base, flush, groupSize);
+
+			if (placed > 0) {
+				flush.remaining -= placed;
+				flush.failedClusters = 0;
+			} else {
+				flush.failedClusters++;
+				if (flush.failedClusters > 20) {
+					iterator.remove();
+					continue;
+				}
+			}
+
+			// 3 to 7 seconds until the next cluster comes out.
+			flush.cooldown = 60 + random.nextInt(80);
+		}
 	}
 
 	/** Air block on top of a grass block in this column, near y. */
@@ -314,48 +454,52 @@ public final class GardenEvents {
 		return null;
 	}
 
-	private static void spawnMushroomFlush(ServerWorld world, ServerPlayerEntity player) {
-		Random random = player.getRandom();
-		BlockPos origin = player.getBlockPos();
-
-		// Pick a grass spot near the player.
+	/**
+	 * Places one small cluster (1 to 3 mushrooms) around a new center, a little
+	 * away from the last cluster and near the player. Returns how many were placed.
+	 */
+	private static int spawnCluster(ServerWorld world, Random random, BlockPos base, Flush flush, int groupSize) {
 		BlockPos center = null;
-		for (int attempt = 0; attempt < 32; attempt++) {
-			double radius = 24.0 * Math.sqrt(random.nextDouble());
-			double angle = random.nextDouble() * Math.PI * 2.0;
-			int dx = (int) Math.round(radius * Math.cos(angle));
-			int dz = (int) Math.round(radius * Math.sin(angle));
-			center = findGrassTop(world, origin.add(dx, 0, dz), 8, 12);
+		for (int attempt = 0; attempt < 16; attempt++) {
+			int x;
+			int z;
+			if (flush.lastCluster == null) {
+				double radius = 22.0 * Math.sqrt(random.nextDouble());
+				double angle = random.nextDouble() * Math.PI * 2.0;
+				x = base.getX() + (int) Math.round(radius * Math.cos(angle));
+				z = base.getZ() + (int) Math.round(radius * Math.sin(angle));
+			} else {
+				double angle = random.nextDouble() * Math.PI * 2.0;
+				// 4 to 15 blocks away from the last cluster.
+				double dist = 4.0 + random.nextDouble() * 11.0;
+				x = flush.lastCluster.getX() + (int) Math.round(dist * Math.cos(angle));
+				z = flush.lastCluster.getZ() + (int) Math.round(dist * Math.sin(angle));
+			}
+			double dx = x - base.getX();
+			double dz = z - base.getZ();
+			if (dx * dx + dz * dz > 40.0 * 40.0) {
+				continue;
+			}
+			// Only on grass, never in water.
+			center = findGrassTop(world, new BlockPos(x, base.getY(), z), 8, 12);
 			if (center != null) {
 				break;
 			}
 		}
 		if (center == null) {
-			return;
+			return 0;
 		}
 
-		// Patch size: 2 to 64, most flushes 9 to 16, some small, a few big.
-		double pick = random.nextDouble();
-		int size;
-		if (pick < 0.15) {
-			size = 2 + random.nextInt(7);          // 2 to 8
-		} else if (pick < 0.85) {
-			size = 9 + random.nextInt(8);          // 9 to 16
-		} else {
-			size = 17 + random.nextInt(48);        // 17 to 64
+		int placed = 0;
+		if (placeMushroom(world, center, random, flush.forest)) {
+			placed++;
 		}
-
-		List<BlockPos> placed = new ArrayList<>();
-		placed.add(center);
-		placeMushroom(world, center, random);
-
-		int tries = 0;
-		while (placed.size() < size && tries < size * 12) {
-			tries++;
-			BlockPos from = placed.get(random.nextInt(placed.size()));
+		List<BlockPos> group = new ArrayList<>();
+		group.add(center);
+		for (int i = 1; i < groupSize; i++) {
+			BlockPos from = group.get(random.nextInt(group.size()));
 			int dx = random.nextInt(5) - 2;
 			int dz = random.nextInt(5) - 2;
-			// Small random walk so the patch stays a natural clump.
 			if (dx == 0 && dz == 0) {
 				dx = random.nextBoolean() ? 1 : -1;
 			}
@@ -363,19 +507,31 @@ public final class GardenEvents {
 			if (spot == null) {
 				continue;
 			}
-			// Only on grass, never in water.
 			if (!world.getBlockState(spot.down()).isOf(Blocks.GRASS_BLOCK) || !world.getBlockState(spot).isAir()) {
 				continue;
 			}
-			placeMushroom(world, spot, random);
-			placed.add(spot);
+			if (placeMushroom(world, spot, random, flush.forest)) {
+				placed++;
+				group.add(spot);
+			}
 		}
+		flush.lastCluster = center;
+		return placed;
 	}
 
-	private static void placeMushroom(ServerWorld world, BlockPos pos, Random random) {
-		Block mushroom = random.nextBoolean() ? Blocks.BROWN_MUSHROOM : Blocks.RED_MUSHROOM;
+	private static boolean placeMushroom(ServerWorld world, BlockPos pos, Random random, boolean redOnly) {
+		if (!world.getBlockState(pos.down()).isOf(Blocks.GRASS_BLOCK) || !world.getBlockState(pos).isAir()) {
+			return false;
+		}
+		Block mushroom;
+		if (redOnly) {
+			mushroom = Blocks.RED_MUSHROOM;
+		} else {
+			mushroom = random.nextBoolean() ? Blocks.BROWN_MUSHROOM : Blocks.RED_MUSHROOM;
+		}
 		// FORCE_STATE keeps the mushroom there even in daylight (a red
 		// mushroom in light would otherwise pop off right away).
 		world.setBlockState(pos, mushroom.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+		return true;
 	}
 }
