@@ -54,21 +54,21 @@ public final class FlowerCatalog {
 		// Chicken family: small azure bluet and orange tulip.
 		family(Species.CHICKEN, Blocks.AZURE_BLUET, Blocks.ORANGE_TULIP);
 
-		// Horse family: blue orchid and cornflower.
-		family(Species.HORSE, Blocks.BLUE_ORCHID, Blocks.CORNFLOWER);
+		// Horse family: mushrooms (brown mushroom and red mushroom).
+		family(Species.HORSE, Blocks.BROWN_MUSHROOM, Blocks.RED_MUSHROOM);
 
 		// Goat family: white lily of the valley and purple allium.
 		family(Species.GOAT, Blocks.LILY_OF_THE_VALLEY, Blocks.ALLIUM);
 
-		// Mixed flowers: one for each pair of species except cow and goat,
-		// which has no mixed flower (cactus flower is not used).
-		mixed(Species.COW, Species.PIG, Blocks.PEONY);                 // tall, 2 blocks
+		// Mixed flowers: only one-block flowers. No tall (two-block) flowers.
+		// Cow + Goat has no mixed flower (cactus flower is not used).
+		mixed(Species.COW, Species.PIG, Blocks.CORNFLOWER);
 		mixed(Species.COW, Species.CHICKEN, Blocks.POPPY);
-		mixed(Species.COW, Species.HORSE, Blocks.ROSE_BUSH);           // tall, 2 blocks
+		mixed(Species.COW, Species.HORSE, Blocks.BLUE_ORCHID);
 		mixed(Species.PIG, Species.CHICKEN, Blocks.RED_TULIP);
-		mixed(Species.PIG, Species.HORSE, Blocks.LILAC);               // tall, 2 blocks
+		mixed(Species.PIG, Species.HORSE, Blocks.WILDFLOWERS);
 		mixed(Species.PIG, Species.GOAT, Blocks.OPEN_EYEBLOSSOM);
-		mixed(Species.CHICKEN, Species.HORSE, Blocks.SUNFLOWER);       // tall, 2 blocks
+		mixed(Species.CHICKEN, Species.HORSE, Blocks.PINK_PETALS);
 		mixed(Species.CHICKEN, Species.GOAT, Blocks.WHITE_TULIP);
 		mixed(Species.HORSE, Species.GOAT, Blocks.CLOSED_EYEBLOSSOM);
 	}
